@@ -198,7 +198,7 @@ export const barbers = [
         id: 2,
         name: 'Felipe',
         photo: '/barbers/felipe.jpeg',
-        whatsapp: '71982536640',
+        whatsapp: '71985236640',
         bio: 'Corte, barba e sobrancelha.',
         specialties: ['Corte', 'Barba', 'Sobrancelha'],
         active: true,
