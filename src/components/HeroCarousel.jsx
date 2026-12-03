@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { gallery } from '../data/gallery'
 
 const AUTOPLAY_MS = 5000
@@ -56,7 +57,7 @@ const HeroCarousel = ({ photos = gallery, className = '', height = 'h-[320px] md
         <section
             aria-roledescription="carrossel"
             aria-label="Cortes feitos na barbearia"
-            className={`relative w-full ${className}`}
+            className={`relative w-full group ${className}`}
             // No toque o "mouse" não sai de cima: só o ponteiro de mouse conta
             onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
             onPointerLeave={() => setHovered(false)}
@@ -74,25 +75,59 @@ const HeroCarousel = ({ photos = gallery, className = '', height = 'h-[320px] md
                 className={`carousel-track ${height}`}
             >
                 {photos.map((photo, index) => (
-                    <img
-                        key={photo.src}
-                        src={photo.src}
-                        alt={photo.alt}
-                        width="1086"
-                        height="1448"
-                        loading={index === 0 ? 'eager' : 'lazy'}
-                        decoding="async"
-                        draggable="false"
-                        className="carousel-slide"
-                        style={{ objectPosition: photo.position || 'center' }}
-                    />
+                    <div key={photo.src} className="carousel-slide">
+                        <img
+                            src={photo.src}
+                            alt={photo.alt}
+                            width="1086"
+                            height="1448"
+                            loading={index === 0 ? 'eager' : 'lazy'}
+                            decoding="async"
+                            draggable="false"
+                            className="carousel-img kenburns"
+                            style={{ objectPosition: photo.position || 'center' }}
+                        />
+                    </div>
                 ))}
             </div>
 
+            {/* Progresso do autoplay */}
+            {total > 1 && !reducedMotion && (
+                <div className="carousel-progress">
+                    <span
+                        key={current}
+                        className="carousel-progress-fill run"
+                        style={{ animationPlayState: paused ? 'paused' : 'running' }}
+                    />
+                </div>
+            )}
+
+            {/* Setas (desktop) */}
+            {total > 1 && (
+                <>
+                    <button
+                        type="button"
+                        onClick={() => goTo((current - 1 + total) % total)}
+                        aria-label="Foto anterior"
+                        className="carousel-arrow left-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                        <ChevronLeft size={22} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => goTo((current + 1) % total)}
+                        aria-label="Próxima foto"
+                        className="carousel-arrow right-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                        <ChevronRight size={22} />
+                    </button>
+                </>
+            )}
+
             {/* Indicadores sobre a foto: filetes dourado/claro + contador */}
             <div
-                className="absolute inset-x-0 bottom-0 flex items-end justify-between px-3 pb-3"
-                style={{ background: 'linear-gradient(to top, rgba(31,26,24,0.45), transparent)' }}
+                className="absolute inset-x-0 bottom-0 flex items-end justify-between px-3 pb-3 z-[2]"
+                style={{ background: 'linear-gradient(to top, rgba(31,26,24,0.5), transparent)' }}
             >
                 <div className="flex">
                     {photos.map((photo, index) => (
@@ -105,8 +140,11 @@ const HeroCarousel = ({ photos = gallery, className = '', height = 'h-[320px] md
                             className="flex items-center justify-center w-9 h-11"
                         >
                             <span
-                                className="block w-6 h-[3px] transition-colors"
-                                style={{ backgroundColor: index === current ? '#dba442' : 'rgba(246,239,230,0.55)' }}
+                                className="block h-[3px] transition-all duration-300"
+                                style={{
+                                    width: index === current ? '28px' : '18px',
+                                    backgroundColor: index === current ? '#dba442' : 'rgba(246,239,230,0.55)',
+                                }}
                             />
                         </button>
                     ))}
