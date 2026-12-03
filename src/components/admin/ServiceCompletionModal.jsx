@@ -1,5 +1,5 @@
 import { X, Check, Sparkles } from 'lucide-react'
-import { formatCurrency, formatTime } from '../../utils/helpers'
+import { formatServicePrice, formatTime } from '../../utils/helpers'
 import Button from '../ui/Button'
 
 const ServiceCompletionModal = ({
@@ -104,7 +104,7 @@ const ServiceCompletionModal = ({
                             <div className="flex justify-between items-center">
                                 <span className="text-white/60">Valor</span>
                                 <span className="text-2xl font-bold text-gradient-primary">
-                                    {formatCurrency(service.price)}
+                                    {formatServicePrice(service)}
                                 </span>
                             </div>
                         </div>

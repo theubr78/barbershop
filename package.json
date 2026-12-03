@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "seed": "node scripts/seed.js",
+    "migrate:barbeiros": "node scripts/migrate-2026-12-barbeiros.js",
     "test": "vitest"
   },
   "dependencies": {

@@ -71,7 +71,10 @@ async function seedBarbershop() {
         console.log('Seeding services...')
         for (const service of services) {
             const { id, ...serviceData } = service
-            await setDoc(doc(db, `barbershops/${BARBERSHOP_ID}/services`, `service-${id}`), serviceData)
+            await setDoc(doc(db, `barbershops/${BARBERSHOP_ID}/services`, `service-${id}`), {
+                ...serviceData,
+                barberId: `barber-${serviceData.barberId}`
+            })
         }
         console.log(`✅ ${services.length} services created`)
 

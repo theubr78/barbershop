@@ -8,7 +8,7 @@ import StatusDropdown from '../../components/admin/StatusDropdown'
 import LoyaltyProgressBar from '../../components/ui/LoyaltyProgressBar'
 import FreeCutBadge from '../../components/ui/FreeCutBadge'
 import ServiceCompletionModal from '../../components/admin/ServiceCompletionModal'
-import { formatCurrency } from '../../utils/helpers'
+import { formatServicePrice } from '../../utils/helpers'
 
 const Agenda = () => {
     const { appointments, getServiceById, getBarberById, getCustomerById, barbers, updateAppointment, completeService, redeemFreeCut } = useApp()
@@ -220,7 +220,7 @@ const Agenda = () => {
                                                     </div>
                                                     <div>
                                                         <span className="text-white/60">Valor: </span>
-                                                        <span className="text-white font-semibold">{formatCurrency(service?.price)}</span>
+                                                        <span className="text-white font-semibold">{formatServicePrice(service)}</span>
                                                     </div>
                                                 </div>
                                             </div>

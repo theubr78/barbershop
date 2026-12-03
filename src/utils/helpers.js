@@ -25,6 +25,20 @@ export const formatCurrency = (value) => {
     }).format(value)
 }
 
+// Preço do serviço, com "a partir de" quando o valor final é combinado na hora
+export const formatServicePrice = (service) => {
+    const price = formatCurrency(service?.price)
+    return service?.priceFrom ? `a partir de ${price}` : price
+}
+
+// Cada serviço pertence a um barbeiro. Serviço antigo, ainda sem barberId,
+// aparece para todos até a migração rodar.
+export const getServicesByBarber = (services, barberId) => {
+    return services.filter(s => !s.barberId || s.barberId === barberId)
+}
+
+export const getFirstName = (name = '') => name.trim().split(' ')[0]
+
 // Days calculation
 export const getDaysSinceLastVisit = (lastVisit) => {
     if (!lastVisit) return null

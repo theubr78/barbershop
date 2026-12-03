@@ -1,14 +1,21 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Calendar, Scissors, Star, Users, ArrowRight, Clock, Award } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import HeroCarousel from '../../components/HeroCarousel'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
-import { formatCurrency } from '../../utils/helpers'
+import { formatCurrency, getFirstName, getServicesByBarber } from '../../utils/helpers'
 
 const Landing = () => {
     const { services, barbers } = useApp()
-    const featuredServices = services.slice(0, 6)
+    const [tabBarberId, setTabBarberId] = useState(null)
+
+    const activeBarbers = barbers.filter(b => b.active)
+    const tabBarber = activeBarbers.find(b => b.id === tabBarberId) || activeBarbers[0]
+    const tabServices = tabBarber
+        ? getServicesByBarber(services, tabBarber.id).filter(s => s.active)
+        : []
 
     return (
         <div className="min-h-screen bg-gradient-dark">
@@ -64,8 +71,35 @@ const Landing = () => {
                         <p className="text-white/70">Escolha o serviço perfeito para você</p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {featuredServices.map((service) => (
+                    {activeBarbers.length > 1 && (
+                        <div role="tablist" aria-label="Serviços por barbeiro" className="flex justify-center gap-2 mb-8">
+                            {activeBarbers.map((barber) => (
+                                <button
+                                    key={barber.id}
+                                    type="button"
+                                    role="tab"
+                                    id={`tab-${barber.id}`}
+                                    aria-selected={barber.id === tabBarber.id}
+                                    aria-controls="servicos-do-barbeiro"
+                                    onClick={() => setTabBarberId(barber.id)}
+                                    className={`px-6 min-h-[44px] rounded-lg transition-colors ${barber.id === tabBarber.id
+                                        ? 'bg-accent-purple text-white'
+                                        : 'bg-dark-600 text-white/70 hover:text-white'
+                                        }`}
+                                >
+                                    {getFirstName(barber.name)}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    <div
+                        id="servicos-do-barbeiro"
+                        role={activeBarbers.length > 1 ? 'tabpanel' : undefined}
+                        aria-labelledby={activeBarbers.length > 1 ? `tab-${tabBarber.id}` : undefined}
+                        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                    >
+                        {tabServices.map((service) => (
                             <Card key={service.id} hover className="group">
                                 <div className="flex items-start justify-between mb-4">
                                     <div>
@@ -85,6 +119,7 @@ const Landing = () => {
                                         <span>{service.duration} min</span>
                                     </div>
                                     <div className="text-2xl font-bold text-gradient-primary">
+                                        {service.priceFrom && <span className="block text-xs font-normal">a partir de</span>}
                                         {formatCurrency(service.price)}
                                     </div>
                                 </div>
@@ -92,13 +127,15 @@ const Landing = () => {
                         ))}
                     </div>
 
-                    <div className="text-center mt-8">
-                        <Link to="/agendar">
-                            <Button variant="secondary" icon={<ArrowRight size={18} />} iconPosition="right">
-                                Ver Todos os Serviços
-                            </Button>
-                        </Link>
-                    </div>
+                    {tabBarber && (
+                        <div className="text-center mt-8">
+                            <Link to={`/agendar?barbeiro=${tabBarber.id}`}>
+                                <Button variant="secondary" icon={<ArrowRight size={18} />} iconPosition="right">
+                                    Agendar com {getFirstName(tabBarber.name)}
+                                </Button>
+                            </Link>
+                        </div>
+                    )}
                 </div>
             </section>
 
@@ -113,7 +150,7 @@ const Landing = () => {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {barbers.slice(0, 6).map((barber) => (
+                        {activeBarbers.map((barber) => (
                             <Card key={barber.id} hover className="text-center">
                                 <img
                                     src={barber.photo}
@@ -127,7 +164,7 @@ const Landing = () => {
                                     {barber.bio}
                                 </p>
                                 <div className="flex flex-wrap gap-2 justify-center">
-                                    {barber.specialties.slice(0, 2).map((specialty, index) => (
+                                    {(barber.specialties || []).slice(0, 2).map((specialty, index) => (
                                         <span
                                             key={index}
                                             className="px-3 py-1 rounded-full text-xs bg-accent-purple/20 text-accent-purple"
@@ -136,6 +173,9 @@ const Landing = () => {
                                         </span>
                                     ))}
                                 </div>
+                                <Link to={`/agendar?barbeiro=${barber.id}`} className="inline-block mt-6">
+                                    <Button>Agendar com {getFirstName(barber.name)}</Button>
+                                </Link>
                             </Card>
                         ))}
                     </div>

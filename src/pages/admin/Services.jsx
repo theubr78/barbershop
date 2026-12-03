@@ -107,6 +107,7 @@ const Services = () => {
                                                 <span>{service.duration} minutos</span>
                                             </div>
                                             <div className="text-2xl font-bold text-gradient-primary">
+                                                {service.priceFrom && <span className="block text-xs font-normal">a partir de</span>}
                                                 {formatCurrency(service.price)}
                                             </div>
                                         </div>

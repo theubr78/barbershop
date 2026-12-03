@@ -1,16 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import BookingFlow from '../pages/public/BookingFlow'
-import { AppProvider } from '../contexts/AppContext'
-import { BrowserRouter } from 'react-router-dom'
+import { MemoryRouter } from 'react-router-dom'
 
 // Mock the AppContext
 const mockAddAppointment = vi.fn()
 const mockAddCustomer = vi.fn()
 
 const mockServices = [
-    { id: 's1', name: 'Corte de Cabelo', price: 50, duration: 30, active: true },
-    { id: 's2', name: 'Barba', price: 30, duration: 20, active: true },
+    { id: 's1', barberId: 'b1', name: 'Corte de Cabelo', price: 50, duration: 30, active: true },
+    { id: 's2', barberId: 'b1', name: 'Luzes', price: 120, priceFrom: true, duration: 120, active: true },
+    { id: 's3', barberId: 'b2', name: 'Pezinho', price: 15, duration: 15, active: true },
+    { id: 's4', barberId: 'b2', name: 'Serviço Inativo', price: 15, duration: 15, active: false },
 ]
 
 const mockBarbers = [
@@ -29,7 +30,9 @@ const mockBarbers = [
             sunday: { start: '09:00', end: '18:00' }
         },
         specialties: ['Corte', 'Barba']
-    }
+    },
+    { id: 'b2', name: 'Felipe', active: true, photo: 'url', schedule: {}, specialties: ['Corte'] },
+    { id: 'b3', name: 'Inativo', active: false, photo: 'url', schedule: {}, specialties: [] },
 ]
 
 // Mock the useApp hook
@@ -58,127 +61,115 @@ vi.mock('react-router-dom', async (importOriginal) => {
     }
 })
 
+const renderFlow = (url = '/agendar') => render(
+    <MemoryRouter initialEntries={[url]}>
+        <BookingFlow />
+    </MemoryRouter>
+)
+
+const next = () => fireEvent.click(screen.getByText('Próximo'))
+
+const chooseDateAndTime = () => {
+    const dates = screen.getAllByRole('button').filter(btn => btn.className.includes('p-3 rounded-lg border'))
+    fireEvent.click(dates[1])
+    expect(screen.getByText('Horários Disponíveis')).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button').filter(btn => /^\d{2}:\d{2}$/.test(btn.textContent))[0])
+}
+
 describe('BookingFlow Integration', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        // Reset mocks returns
+        localStorage.clear()
         mockAddCustomer.mockResolvedValue({ id: 'c1' })
         mockAddAppointment.mockResolvedValue({ id: 'a1' })
+        vi.spyOn(window, 'open').mockReturnValue({})
     })
 
-    it('should complete a booking flow successfully', async () => {
-        render(
-            <BrowserRouter>
-                <BookingFlow />
-            </BrowserRouter>
-        )
+    it('agenda na ordem: barbeiro, serviço, data e dados', async () => {
+        renderFlow()
 
-        // Step 1: Select Service
-        expect(screen.getByText('Agende seu')).toBeInTheDocument()
+        // 1. Com quem?
+        expect(screen.getByText('Com quem?')).toBeInTheDocument()
+        expect(screen.queryByText('Corte de Cabelo')).not.toBeInTheDocument()
+        expect(screen.queryByText('Inativo')).not.toBeInTheDocument()
+        expect(screen.queryByText(/sem preferência/i)).not.toBeInTheDocument()
+        expect(screen.getByText('Próximo').closest('button')).toBeDisabled()
+        fireEvent.click(screen.getByText('Carlos'))
+        next()
+
+        // 2. Serviço
         fireEvent.click(screen.getByText('Corte de Cabelo'))
-        fireEvent.click(screen.getByText('Próximo'))
+        next()
 
-        // Step 2: Select Barber
-        expect(screen.getByText('Carlos')).toBeInTheDocument()
-        fireEvent.click(screen.getByText('Carlos'))
-        fireEvent.click(screen.getByText('Próximo'))
+        // 3. Data e horário
+        chooseDateAndTime()
+        next()
 
-        // Step 3: Select Date & Time
-        // We need to find a date that corresponds to a working day (Mon-Fri)
-        // Since the component generates dates dynamically, we'll try to click the first available date
-        // and check if slots appear.
-
-        // Find date buttons (they contain day numbers)
-        // We'll just click the first available date button
-        const dateButtons = screen.getAllByRole('button').filter(btn =>
-            btn.className.includes('p-3 rounded-lg border')
-        )
-
-        // Click the first date
-        if (dateButtons.length > 0) {
-            fireEvent.click(dateButtons[0])
-        }
-
-        // Wait for time slots to appear
-        await waitFor(() => {
-            expect(screen.getByText('Horários Disponíveis')).toBeInTheDocument()
-        })
-
-        // Click a time slot (e.g. 10:00)
-        // If 09:00 is too early or passed, we look for any time
-        const timeButtons = screen.getAllByRole('button').filter(btn =>
-            btn.textContent.includes(':')
-        )
-        if (timeButtons.length > 0) {
-            fireEvent.click(timeButtons[0]) // Select first available time
-        }
-
-        fireEvent.click(screen.getByText('Próximo'))
-
-        // Step 4: Customer Data
-        expect(screen.getByText('Seus Dados')).toBeInTheDocument()
-
+        // 4. Dados
         fireEvent.change(screen.getByLabelText(/Nome Completo/i), { target: { value: 'Test User' } })
-        fireEvent.change(screen.getByLabelText(/Email/i), { target: { value: 'test@example.com' } })
         fireEvent.change(screen.getByLabelText(/Telefone/i), { target: { value: '(11) 99999-9999' } })
-
-        // Submit
         fireEvent.click(screen.getByText('Confirmar Agendamento'))
 
-        // Verify calls
         await waitFor(() => {
-            expect(mockAddCustomer).toHaveBeenCalledWith(expect.objectContaining({
-                name: 'Test User',
-                email: 'test@example.com',
-                phone: '(11) 99999-9999'
+            expect(mockNavigate).toHaveBeenCalledWith('/confirmacao/a1', expect.objectContaining({
+                state: expect.objectContaining({ barber: expect.objectContaining({ name: 'Carlos' }) })
             }))
-
-            expect(mockAddAppointment).toHaveBeenCalledWith(expect.objectContaining({
-                customerId: 'c1',
-                barberId: 'b1',
-                serviceId: 's1',
-                status: 'pending'
-            }))
-
-            expect(mockNavigate).toHaveBeenCalledWith('/confirmacao/a1')
         })
+        expect(mockAddCustomer).toHaveBeenCalledWith({ name: 'Test User', phone: '(11) 99999-9999' })
+        expect(mockAddAppointment).toHaveBeenCalledWith(expect.objectContaining({
+            customerId: 'c1',
+            barberId: 'b1',
+            serviceId: 's1',
+            status: 'pending'
+        }))
+        await waitFor(() => expect(window.open).toHaveBeenCalledWith(expect.stringContaining('Carlos'), '_blank'))
     })
 
-    it('should show error if validation fails', async () => {
-        render(
-            <BrowserRouter>
-                <BookingFlow />
-            </BrowserRouter>
-        )
+    it('mostra só os serviços ativos do barbeiro escolhido', () => {
+        renderFlow()
+        fireEvent.click(screen.getByText('Felipe'))
+        next()
 
-        // Skip to step 4 (using helper state manipulation - technically difficult in integration test without exposing state)
-        // So we have to click through again.
+        expect(screen.getByText('Pezinho')).toBeInTheDocument()
+        expect(screen.queryByText('Corte de Cabelo')).not.toBeInTheDocument()
+        expect(screen.queryByText('Serviço Inativo')).not.toBeInTheDocument()
+    })
 
-        // Step 1
-        fireEvent.click(screen.getByText('Barba'))
-        fireEvent.click(screen.getByText('Próximo'))
+    it('mostra "a partir de" só no serviço com priceFrom', () => {
+        renderFlow('/agendar?barbeiro=b1')
+        expect(within(screen.getByText('Luzes').closest('.card')).getByText('a partir de')).toBeInTheDocument()
+        expect(within(screen.getByText('Corte de Cabelo').closest('.card')).queryByText('a partir de')).not.toBeInTheDocument()
+    })
 
-        // Step 2
-        fireEvent.click(screen.getByText('Carlos'))
-        fireEvent.click(screen.getByText('Próximo'))
+    it('?barbeiro= já abre nos serviços dele', () => {
+        renderFlow('/agendar?barbeiro=b2')
+        expect(screen.getByText('Pezinho')).toBeInTheDocument()
+        expect(screen.queryByText('Com quem?')).not.toBeInTheDocument()
+    })
 
-        // Step 3
-        const dateButtons = screen.getAllByRole('button').filter(btn =>
-            btn.className.includes('p-3')
-        )
-        if (dateButtons.length > 0) fireEvent.click(dateButtons[0])
+    it.each(['nao-existe', 'b3'])('?barbeiro=%s inválido ou inativo abre na escolha do barbeiro', (id) => {
+        renderFlow(`/agendar?barbeiro=${id}`)
+        expect(screen.getByText('Com quem?')).toBeInTheDocument()
+    })
 
-        await waitFor(() => screen.findByText('Horários Disponíveis'))
+    it('trocar de barbeiro limpa o serviço escolhido', () => {
+        renderFlow('/agendar?barbeiro=b1')
+        fireEvent.click(screen.getByText('Corte de Cabelo'))
+        fireEvent.click(screen.getByText('Voltar'))
+        fireEvent.click(screen.getByText('Felipe'))
+        next()
+        expect(screen.getByText('Próximo').closest('button')).toBeDisabled()
+    })
 
-        const timeButtons = screen.getAllByRole('button').filter(btn => btn.textContent.includes(':'))
-        if (timeButtons.length > 0) fireEvent.click(timeButtons[0])
-
-        fireEvent.click(screen.getByText('Próximo'))
-
-        // Step 4 - Submit without data
+    it('mostra erro se os dados são inválidos', async () => {
+        renderFlow('/agendar?barbeiro=b1')
+        fireEvent.click(screen.getByText('Corte de Cabelo'))
+        next()
+        chooseDateAndTime()
+        next()
         fireEvent.click(screen.getByText('Confirmar Agendamento'))
 
-        // Expect errors
         expect(await screen.findByText('Nome deve ter pelo menos 3 caracteres')).toBeInTheDocument()
         expect(mockAddAppointment).not.toHaveBeenCalled()
     })

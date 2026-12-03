@@ -67,6 +67,7 @@ const BookingConfirmation = () => {
                             </div>
                             <div className="text-right">
                                 <p className="text-lg font-bold text-accent-purple">
+                                    {service.priceFrom && <span className="block text-xs font-normal">a partir de</span>}
                                     {formatCurrency(service.price)}
                                 </p>
                                 <div className="flex items-center gap-1 text-sm text-white/60 mt-1">

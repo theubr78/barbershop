@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check, Scissors, User, Calendar, Clock, Phone } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
-import { formatCurrency, validatePhone, validateName, generateTimeSlots, isSlotAvailable, formatDate, generateWhatsAppLink, openExternalLink, safeStorage, cleanPhoneInput } from '../../utils/helpers'
+import { formatCurrency, formatServicePrice, getServicesByBarber, validatePhone, validateName, generateTimeSlots, isSlotAvailable, formatDate, generateWhatsAppLink, openExternalLink, safeStorage, cleanPhoneInput } from '../../utils/helpers'
 
 const BookingFlow = () => {
     const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
     const { services, barbers, appointments, addAppointment, addCustomer, customers } = useApp()
 
     const [step, setStep] = useState(1)
@@ -41,8 +42,40 @@ const BookingFlow = () => {
         }
     }, [])
 
-    const activeServices = services.filter(s => s.active)
     const activeBarbers = barbers.filter(b => b.active)
+    const barberServices = selectedBarber
+        ? getServicesByBarber(services, selectedBarber.id).filter(s => s.active)
+        : []
+
+    // /agendar?barbeiro=<id>: já escolhe o barbeiro e abre nos serviços dele
+    const barberParam = searchParams.get('barbeiro')
+    const barberParamUsed = useRef(false)
+    useEffect(() => {
+        if (!barberParam || barberParamUsed.current || barbers.length === 0) return
+        barberParamUsed.current = true
+
+        const barber = barbers.find(b => b.id === barberParam && b.active)
+        if (barber) {
+            setSelectedBarber(barber)
+            setStep(2)
+        }
+    }, [barberParam, barbers])
+
+    const handleSelectBarber = (barber) => {
+        if (barber.id !== selectedBarber?.id) {
+            // Serviços e horários são de cada barbeiro
+            setSelectedService(null)
+            setSelectedDate('')
+            setSelectedTime('')
+        }
+        setSelectedBarber(barber)
+    }
+
+    const handleSelectService = (service) => {
+        // A duração muda os horários livres
+        if (service.id !== selectedService?.id) setSelectedTime('')
+        setSelectedService(service)
+    }
 
     // Generate available dates (next 14 days)
     const getAvailableDates = () => {
@@ -134,14 +167,14 @@ const BookingFlow = () => {
                 navigate(`/confirmacao/${appointment.id}`, {
                     state: {
                         appointment: { id: appointment.id, date: selectedDate, time: selectedTime, status: 'pending' },
-                        service: { name: selectedService.name, price: selectedService.price, duration: selectedService.duration, description: selectedService.description },
+                        service: { name: selectedService.name, price: selectedService.price, priceFrom: Boolean(selectedService.priceFrom), duration: selectedService.duration, description: selectedService.description },
                         barber: { name: selectedBarber.name, photo: selectedBarber.photo, specialties: selectedBarber.specialties },
                         customer: { name: customerData.name, phone: customerData.phone },
                     }
                 })
 
                 // Auto-redirect to WhatsApp
-                const whatsappMessage = `Olá! Acabei de agendar um horário:\n\n📅 Data: ${formatDate(selectedDate)}\n⏰ Horário: ${selectedTime}\n✂️ Serviço: ${selectedService.name}\n💰 Valor: ${formatCurrency(selectedService.price)}\n\nNome: ${customerData.name}\nTelefone: ${customerData.phone}\n\nAguardo confirmação!`
+                const whatsappMessage = `Olá! Acabei de agendar um horário:\n\n📅 Data: ${formatDate(selectedDate)}\n⏰ Horário: ${selectedTime}\n✂️ Serviço: ${selectedService.name}\n👤 Barbeiro: ${selectedBarber.name}\n💰 Valor: ${formatServicePrice(selectedService)}\n\nNome: ${customerData.name}\nTelefone: ${customerData.phone}\n\nAguardo confirmação!`
                 const whatsappUrl = generateWhatsAppLink('71992139485', whatsappMessage)
 
                 // Small delay to let navigate complete, then open WhatsApp
@@ -163,8 +196,8 @@ const BookingFlow = () => {
 
     const canProceed = () => {
         switch (step) {
-            case 1: return selectedService !== null
-            case 2: return selectedBarber !== null
+            case 1: return selectedBarber !== null
+            case 2: return selectedService !== null
             case 3: return selectedDate && selectedTime
             case 4: return true
             default: return false
@@ -172,8 +205,8 @@ const BookingFlow = () => {
     }
 
     const steps = [
-        { number: 1, label: 'Serviço', icon: Scissors },
-        { number: 2, label: 'Barbeiro', icon: User },
+        { number: 1, label: 'Barbeiro', icon: User },
+        { number: 2, label: 'Serviço', icon: Scissors },
         { number: 3, label: 'Data/Hora', icon: Calendar },
         { number: 4, label: 'Dados', icon: Phone },
     ]
@@ -220,10 +253,52 @@ const BookingFlow = () => {
                     </div>
                 </div>
 
-                {/* Step 1: Service Selection */}
+                {/* Step 1: Barber Selection */}
                 {step === 1 && (
+                    <div className="animate-fade-in">
+                        <h2 className="text-2xl font-semibold text-white mb-4">Com quem?</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {activeBarbers.map((barber) => (
+                                <Card
+                                    key={barber.id}
+                                    hover
+                                    className={`cursor-pointer text-center transition-all ${selectedBarber?.id === barber.id
+                                        ? 'border-accent-purple border-2 shadow-glow'
+                                        : ''
+                                        }`}
+                                    onClick={() => handleSelectBarber(barber)}
+                                >
+                                    <img
+                                        src={barber.photo}
+                                        alt={barber.name}
+                                        className="w-20 h-20 rounded-full mx-auto mb-3 border-2 border-accent-purple object-cover"
+                                    />
+                                    <h3 className="text-lg font-semibold text-white mb-2">
+                                        {barber.name}
+                                    </h3>
+                                    <p className="text-xs text-white/60 mb-3 line-clamp-2">
+                                        {barber.bio}
+                                    </p>
+                                    <div className="flex flex-wrap gap-1 justify-center">
+                                        {(barber.specialties || []).slice(0, 2).map((specialty, index) => (
+                                            <span
+                                                key={index}
+                                                className="px-2 py-1 rounded-full text-xs bg-accent-purple/20 text-accent-purple"
+                                            >
+                                                {specialty}
+                                            </span>
+                                        ))}
+                                    </div>
+                                </Card>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* Step 2: Service Selection */}
+                {step === 2 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in">
-                        {activeServices.map((service) => (
+                        {barberServices.map((service) => (
                             <Card
                                 key={service.id}
                                 hover
@@ -231,7 +306,7 @@ const BookingFlow = () => {
                                     ? 'border-accent-purple border-2 shadow-glow'
                                     : ''
                                     }`}
-                                onClick={() => setSelectedService(service)}
+                                onClick={() => handleSelectService(service)}
                             >
                                 <div className="flex items-start justify-between mb-4">
                                     <div className="flex-1">
@@ -247,6 +322,7 @@ const BookingFlow = () => {
                                                 {service.duration} min
                                             </div>
                                             <div className="text-xl font-bold text-accent-purple">
+                                                {service.priceFrom && <span className="block text-xs font-normal">a partir de</span>}
                                                 {formatCurrency(service.price)}
                                             </div>
                                         </div>
@@ -255,45 +331,9 @@ const BookingFlow = () => {
                                 </div>
                             </Card>
                         ))}
-                    </div>
-                )}
-
-                {/* Step 2: Barber Selection */}
-                {step === 2 && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 animate-fade-in">
-                        {activeBarbers.map((barber) => (
-                            <Card
-                                key={barber.id}
-                                hover
-                                className={`cursor-pointer text-center transition-all ${selectedBarber?.id === barber.id
-                                    ? 'border-accent-purple border-2 shadow-glow'
-                                    : ''
-                                    }`}
-                                onClick={() => setSelectedBarber(barber)}
-                            >
-                                <img
-                                    src={barber.photo}
-                                    alt={barber.name}
-                                    className="w-20 h-20 rounded-full mx-auto mb-3 border-2 border-accent-purple object-cover"
-                                />
-                                <h3 className="text-lg font-semibold text-white mb-2">
-                                    {barber.name}
-                                </h3>
-                                <p className="text-xs text-white/60 mb-3 line-clamp-2">
-                                    {barber.bio}
-                                </p>
-                                <div className="flex flex-wrap gap-1 justify-center">
-                                    {barber.specialties.slice(0, 2).map((specialty, index) => (
-                                        <span
-                                            key={index}
-                                            className="px-2 py-1 rounded-full text-xs bg-accent-purple/20 text-accent-purple"
-                                        >
-                                            {specialty}
-                                        </span>
-                                    ))}
-                                </div>
-                            </Card>
-                        ))}
+                        {barberServices.length === 0 && (
+                            <p className="text-white/60">Nenhum serviço disponível</p>
+                        )}
                     </div>
                 )}
 
@@ -408,7 +448,7 @@ const BookingFlow = () => {
                                     </div>
                                     <div className="flex justify-between pt-2 border-t border-white/10">
                                         <span className="text-white/60">Valor:</span>
-                                        <span className="text-xl font-bold text-accent-purple">{formatCurrency(selectedService?.price)}</span>
+                                        <span className="text-xl font-bold text-accent-purple">{formatServicePrice(selectedService)}</span>
                                     </div>
                                 </div>
                             </div>
