@@ -96,6 +96,10 @@ export const AuthProvider = ({ children }) => {
         }
     }
 
+    const resetPassword = async (email) => {
+        await authService.resetPassword(email)
+    }
+
     const value = {
         user,
         staff,
@@ -105,6 +109,7 @@ export const AuthProvider = ({ children }) => {
         error,
         login,
         logout,
+        resetPassword,
         isAuthenticated: !!user && !!staff,
     }
 

@@ -1,24 +1,25 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
-import { Lock, Mail, AlertCircle } from 'lucide-react'
-import Button from '../../components/ui/Button'
-import Input from '../../components/ui/Input'
+import { ArrowRight } from 'lucide-react'
 
 export default function Login() {
     const navigate = useNavigate()
-    const { login, error: authError } = useAuth()
+    const { login, resetPassword, error: authError } = useAuth()
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
+    const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState('')
+    const [info, setInfo] = useState('')
 
     const handleSubmit = async (e) => {
         e.preventDefault()
         setError('')
+        setInfo('')
 
         if (!email || !password) {
-            setError('Preencha todos os campos')
+            setError('Preencha e-mail e senha')
             return
         }
 
@@ -28,111 +29,107 @@ export default function Login() {
             navigate('/admin')
         } catch (err) {
             console.error('Login error:', err)
-            setError(err.accessDenied ? err.message : 'Email ou senha incorretos')
+            setError(err.accessDenied ? err.message : 'E-mail ou senha incorretos')
         } finally {
             setLoading(false)
         }
     }
 
+    const handleReset = async () => {
+        setError('')
+        setInfo('')
+        if (!email) {
+            setError('Digite seu e-mail para receber o link')
+            return
+        }
+        try {
+            await resetPassword(email)
+            setInfo('Enviamos um link de redefinição para o seu e-mail.')
+        } catch (err) {
+            console.error('Reset error:', err)
+            setError('Não foi possível enviar o link. Confira o e-mail.')
+        }
+    }
+
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-dark via-dark-lighter to-dark p-4">
-            <div className="w-full max-w-md">
-                {/* Logo/Header */}
-                <div className="text-center mb-8">
-                    <div className="w-16 h-16 bg-gradient-to-br from-accent to-accent-dark rounded-2xl mx-auto mb-4 flex items-center justify-center">
-                        <Lock className="w-8 h-8 text-white" />
-                    </div>
-                    <h1 className="text-3xl font-bold bg-gradient-to-r from-accent to-accent-light bg-clip-text text-transparent mb-2">
-                        Área Administrativa
-                    </h1>
-                    <p className="text-gray-400">
-                        Acesse com suas credenciais
-                    </p>
+        <div className="min-h-screen bg-creme flex flex-col">
+            {/* Cabeçalho vinho com o lockup */}
+            <div className="bg-vinho">
+                <div className="screen px-5 py-12 flex justify-center">
+                    <img src="/brand/doron-lockup.png" alt="Doron Barber" className="h-28 w-auto" />
                 </div>
+            </div>
 
-                {/* Login Card */}
-                <div className="glass-card p-8 rounded-3xl">
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Error Alert */}
-                        {(error || authError) && (
-                            <div className="flex items-center gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
-                                <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
-                                <p className="text-sm text-red-400">{error || authError}</p>
-                            </div>
-                        )}
+            <div className="screen px-5 py-8 flex-1">
+                <h1 className="font-display text-3xl text-tinta mb-6">Área da equipe</h1>
 
-                        {/* Email Input */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray- 300 mb-2">
-                                Email
-                            </label>
-                            <Input
-                                type="email"
-                                aria-label="Email"
-                                autoComplete="username"
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck={false}
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="seu-email@exemplo.com"
-                                icon={Mail}
-                                disabled={loading}
-                            />
-                        </div>
+                {(error || authError) && (
+                    <p role="alert" className="mb-5 border border-red-700 bg-red-700/5 text-red-700 text-sm px-4 py-3">
+                        {error || authError}
+                    </p>
+                )}
+                {info && (
+                    <p className="mb-5 border border-vinho bg-vinho/5 text-vinho text-sm px-4 py-3">
+                        {info}
+                    </p>
+                )}
 
-                        {/* Password Input */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-300 mb-2">
-                                Senha
-                            </label>
-                            <Input
-                                type="password"
+                <form onSubmit={handleSubmit} className="space-y-5">
+                    <div>
+                        <label htmlFor="email" className="block text-sm font-medium text-secundario mb-2">E-mail</label>
+                        <input
+                            id="email"
+                            type="email"
+                            className="input"
+                            aria-label="E-mail"
+                            autoComplete="username"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            placeholder="seu-email@exemplo.com"
+                            disabled={loading}
+                        />
+                    </div>
+
+                    <div>
+                        <label htmlFor="senha" className="block text-sm font-medium text-secundario mb-2">Senha</label>
+                        <div className="relative">
+                            <input
+                                id="senha"
+                                type={showPassword ? 'text' : 'password'}
+                                className="input pr-20"
                                 aria-label="Senha"
                                 autoComplete="current-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••"
-                                icon={Lock}
                                 disabled={loading}
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword(v => !v)}
+                                className="absolute inset-y-0 right-0 px-4 text-sm font-semibold text-vinho"
+                            >
+                                {showPassword ? 'Ocultar' : 'Mostrar'}
+                            </button>
                         </div>
-
-                        {/* Submit Button */}
-                        <Button
-                            type="submit"
-                            variant="primary"
-                            fullWidth
-                            disabled={loading}
-                        >
-                            {loading ? (
-                                <div className="flex items-center justify-center gap-2">
-                                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                                    <span>Entrando...</span>
-                                </div>
-                            ) : (
-                                'Entrar'
-                            )}
-                        </Button>
-                    </form>
-
-                    {/* Demo Credentials Info */}
-                    <div className="mt-6 p-4 bg-accent/10 border border-accent/20 rounded-xl">
-                        <p className="text-xs text-gray-400 text-center">
-                            <strong className="text-accent">Demo:</strong> Configure suas credenciais no Firebase Console
-                        </p>
                     </div>
-                </div>
 
-                {/* Back to Home */}
-                <div className="text-center mt-6">
-                    <button
-                        onClick={() => navigate('/')}
-                        className="min-h-[44px] text-sm text-gray-400 hover:text-accent transition-colors"
-                    >
-                        ← Voltar para página inicial
+                    <button type="submit" disabled={loading} className="btn btn-primary w-full justify-between disabled:opacity-60">
+                        {loading ? 'Entrando...' : 'Entrar'}
+                        <ArrowRight size={20} />
                     </button>
-                </div>
+                </form>
+
+                <button
+                    type="button"
+                    onClick={handleReset}
+                    className="mt-6 min-h-[44px] font-semibold text-vinho underline underline-offset-4"
+                >
+                    Esqueci a senha
+                </button>
             </div>
         </div>
     )

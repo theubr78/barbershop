@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, orderBy, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore'
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth'
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from 'firebase/auth'
 import { firebaseConfig } from '../config/firebase'
 
 // Initialize Firebase
@@ -293,6 +293,10 @@ export const authService = {
 
     async logout() {
         await signOut(auth)
+    },
+
+    async resetPassword(email) {
+        await sendPasswordResetEmail(auth, email)
     },
 
     onAuthChange(callback) {
