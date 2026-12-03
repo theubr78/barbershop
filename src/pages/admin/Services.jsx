@@ -1,149 +1,73 @@
-import { Link } from 'react-router-dom'
-import { Scissors, Clock, DollarSign, Home, CalendarDays, Users, Award } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import { useAuth } from '../../contexts/AuthContext'
-import Card from '../../components/ui/Card'
-import Badge from '../../components/ui/Badge'
-import { formatCurrency, getServicesByBarber } from '../../utils/helpers'
+import AdminNav from '../../components/admin/AdminNav'
+import { formatCurrency, formatDuration, getServicesByBarber, groupServicesByCategory } from '../../utils/helpers'
 
 const Services = () => {
     const { services: allServices } = useApp()
     const { barberId } = useAuth()
     const services = getServicesByBarber(allServices, barberId)
+    const grouped = groupServicesByCategory(services)
 
-    const servicesByCategory = services.reduce((acc, service) => {
-        if (!acc[service.category]) {
-            acc[service.category] = []
-        }
-        acc[service.category].push(service)
-        return acc
-    }, {})
+    const prices = services.map((s) => s.price).filter((p) => typeof p === 'number')
+    const min = prices.length ? Math.min(...prices) : 0
+    const max = prices.length ? Math.max(...prices) : 0
+
+    const tiles = [
+        { label: 'Serviços', value: services.length },
+        { label: 'Menor preço', value: formatCurrency(min) },
+        { label: 'Maior preço', value: formatCurrency(max) },
+    ]
 
     return (
-        <div className="min-h-screen bg-gradient-dark">
-            {/* Header */}
-            <div className="bg-dark-800 border-b border-white/10 p-4">
-                <h1 className="text-2xl font-display font-bold text-white">Serviços</h1>
-                <p className="text-sm text-white/60">Gerencie seu catálogo de serviços</p>
-            </div>
+        <div className="min-h-screen bg-creme">
+            <header className="bg-vinho text-creme-claro">
+                <div className="max-w-3xl mx-auto px-5 py-4">
+                    <h1 className="font-display text-2xl text-creme-claro">Serviços</h1>
+                </div>
+            </header>
 
-            <div className="p-4 pb-nav max-w-7xl mx-auto">
-                {/* Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-                    <Card className="max-[399px]:p-4">
-                        <div className="flex items-center gap-3">
-                            <div className="max-[399px]:hidden p-2 rounded-lg bg-accent-purple/20">
-                                <Scissors className="text-accent-purple" size={20} />
-                            </div>
-                            <div>
-                                <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">{services.length}</div>
-                                <div className="text-xs text-white/60">Total de Serviços</div>
-                            </div>
+            <div className="max-w-3xl mx-auto px-5 pb-nav pt-5">
+                <div className="grid grid-cols-3 border-t border-l border-linha mb-8">
+                    {tiles.map((t) => (
+                        <div key={t.label} className="border-b border-r border-linha p-4">
+                            <p className="text-2xl font-bold text-tinta tabular-nums">{t.value}</p>
+                            <p className="text-xs text-secundario mt-1">{t.label}</p>
                         </div>
-                    </Card>
-
-                    <Card className="max-[399px]:p-4">
-                        <div className="flex items-center gap-3">
-                            <div className="max-[399px]:hidden p-2 rounded-lg bg-green-500/20">
-                                <DollarSign className="text-green-500" size={20} />
-                            </div>
-                            <div>
-                                <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">
-                                    {formatCurrency(services.length ? Math.min(...services.map(s => s.price)) : 0)}
-                                </div>
-                                <div className="text-xs text-white/60">Preço Mínimo</div>
-                            </div>
-                        </div>
-                    </Card>
-
-                    <Card className="col-span-2 md:col-span-1">
-                        <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-lg bg-blue-500/20">
-                                <DollarSign className="text-blue-500" size={20} />
-                            </div>
-                            <div>
-                                <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">
-                                    {formatCurrency(services.length ? Math.max(...services.map(s => s.price)) : 0)}
-                                </div>
-                                <div className="text-xs text-white/60">Preço Máximo</div>
-                            </div>
-                        </div>
-                    </Card>
+                    ))}
                 </div>
 
-                {/* Services by Category */}
-                <div className="space-y-6">
-                    {Object.entries(servicesByCategory).map(([category, categoryServices]) => (
-                        <div key={category}>
-                            <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-                                <span className="text-gradient-primary">{category}</span>
-                                <Badge variant="primary">{categoryServices.length}</Badge>
+                {services.length > 0 ? (
+                    grouped.map(([category, list]) => (
+                        <section key={category} className="mb-8">
+                            <h2 className="font-sans text-xs font-bold tracking-[0.14em] uppercase text-vinho border-b border-tinta pb-2 mb-3">
+                                {category}
                             </h2>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {categoryServices.map((service) => (
-                                    <Card key={service.id} hover>
-                                        <div className="flex items-start justify-between mb-4">
-                                            <div className="flex-1">
-                                                <div className="flex items-start gap-3 mb-2">
-                                                    <div className="p-2 rounded-lg bg-accent-purple/20 flex-shrink-0">
-                                                        <Scissors className="text-accent-purple" size={20} />
-                                                    </div>
-                                                    <div className="flex-1">
-                                                        <h3 className="text-lg font-semibold text-white mb-1">
-                                                            {service.name}
-                                                        </h3>
-                                                        <p className="text-sm text-white/60">
-                                                            {service.description}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            {service.active && (
-                                                <Badge variant="success">Ativo</Badge>
+                            <div>
+                                {list.map((service) => (
+                                    <div key={service.id} className="flex items-start justify-between gap-4 py-3 border-b border-linha">
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-tinta">{service.name}</p>
+                                            {service.description && (
+                                                <p className="text-sm text-secundario">{service.description}</p>
                                             )}
+                                            <p className="text-sm text-secundario mt-0.5">{formatDuration(service.duration)}</p>
                                         </div>
-
-                                        <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                                            <div className="flex items-center gap-2 text-white/60 text-sm">
-                                                <Clock size={16} />
-                                                <span>{service.duration} minutos</span>
-                                            </div>
-                                            <div className="text-2xl font-bold text-gradient-primary">
-                                                {service.priceFrom && <span className="block text-xs font-normal">a partir de</span>}
-                                                {formatCurrency(service.price)}
-                                            </div>
+                                        <div className="text-right flex-shrink-0">
+                                            {service.priceFrom && <span className="block text-xs text-secundario">a partir de</span>}
+                                            <span className="font-bold text-tinta tabular-nums">{formatCurrency(service.price)}</span>
                                         </div>
-                                    </Card>
+                                    </div>
                                 ))}
                             </div>
-                        </div>
-                    ))}
-                </div>
+                        </section>
+                    ))
+                ) : (
+                    <p className="text-secundario text-center py-12">Nenhum serviço cadastrado.</p>
+                )}
             </div>
 
-            {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
-                <div className="flex items-center justify-around p-2">
-                    {[
-                        { icon: Home, label: 'Início', to: '/admin' },
-                        { icon: CalendarDays, label: 'Agenda', to: '/admin/agenda' },
-                        { icon: Users, label: 'Clientes', to: '/admin/clientes' },
-                        { icon: Award, label: 'Fidelidade', to: '/admin/fidelidade' },
-                    ].map((item) => (
-                        <Link
-                            key={item.to}
-                            to={item.to}
-                            className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-white/5 transition-colors flex-1"
-                        >
-                            <item.icon size={20} className="text-white/60" />
-                            <span className="text-xs text-white/60">
-                                {item.label}
-                            </span>
-                        </Link>
-                    ))}
-                </div>
-            </nav>
+            <AdminNav active="/admin/servicos" />
         </div>
     )
 }

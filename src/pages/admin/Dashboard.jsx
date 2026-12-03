@@ -1,8 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { Home, CalendarDays, Users, Award, MessageCircle } from 'lucide-react'
+import { MessageCircle, Scissors, Users as UsersIcon, ChevronRight } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import { useAuth } from '../../contexts/AuthContext'
 import Badge from '../../components/ui/Badge'
+import AdminNav from '../../components/admin/AdminNav'
 import {
     formatReais,
     formatDuration,
@@ -156,27 +157,26 @@ const Dashboard = () => {
                 {todayAppts.length === 0 && (
                     <p className="text-secundario py-10 text-center">Nenhum agendamento para hoje.</p>
                 )}
+
+                {/* Gerenciar */}
+                <section className="mt-10">
+                    <h2 className="font-sans text-xs font-bold tracking-[0.14em] uppercase text-vinho border-b border-tinta pb-2 mb-3">
+                        Gerenciar
+                    </h2>
+                    <Link to="/admin/servicos" className="flex items-center gap-3 py-3 border-b border-linha">
+                        <Scissors size={18} className="text-secundario flex-shrink-0" />
+                        <span className="flex-1 text-tinta">Serviços</span>
+                        <ChevronRight size={18} className="text-secundario" />
+                    </Link>
+                    <Link to="/admin/barbeiros" className="flex items-center gap-3 py-3 border-b border-linha">
+                        <UsersIcon size={18} className="text-secundario flex-shrink-0" />
+                        <span className="flex-1 text-tinta">Equipe</span>
+                        <ChevronRight size={18} className="text-secundario" />
+                    </Link>
+                </section>
             </div>
 
-            {/* Navegação inferior */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-creme border-t border-linha safe-bottom">
-                <div className="max-w-3xl mx-auto flex items-center justify-around px-2 py-2">
-                    {[
-                        { icon: Home, label: 'Hoje', to: '/admin' },
-                        { icon: CalendarDays, label: 'Agenda', to: '/admin/agenda' },
-                        { icon: Users, label: 'Clientes', to: '/admin/clientes' },
-                        { icon: Award, label: 'Fidelidade', to: '/admin/fidelidade' },
-                    ].map((item) => {
-                        const active = item.to === '/admin'
-                        return (
-                            <Link key={item.to} to={item.to} className="flex flex-col items-center gap-1 p-2 flex-1 min-h-[44px]">
-                                <item.icon size={20} className={active ? 'text-vinho' : 'text-secundario'} />
-                                <span className={`text-xs ${active ? 'text-vinho font-semibold' : 'text-secundario'}`}>{item.label}</span>
-                            </Link>
-                        )
-                    })}
-                </div>
-            </nav>
+            <AdminNav active="/admin" />
         </div>
     )
 }

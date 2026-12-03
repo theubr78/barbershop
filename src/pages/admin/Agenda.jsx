@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Home, CalendarDays, Users, Award } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
@@ -8,6 +7,7 @@ import StatusDropdown from '../../components/admin/StatusDropdown'
 import LoyaltyProgressBar from '../../components/ui/LoyaltyProgressBar'
 import FreeCutBadge from '../../components/ui/FreeCutBadge'
 import ServiceCompletionModal from '../../components/admin/ServiceCompletionModal'
+import AdminNav from '../../components/admin/AdminNav'
 import { getFirstName, localDate } from '../../utils/helpers'
 
 const cap = (s = '') => s.charAt(0).toUpperCase() + s.slice(1)
@@ -142,25 +142,7 @@ const Agenda = () => {
                 onRedeemFreeCut={handleRedeemFreeCut}
             />
 
-            {/* Navegação inferior */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-creme border-t border-linha safe-bottom">
-                <div className="max-w-3xl mx-auto flex items-center justify-around px-2 py-2">
-                    {[
-                        { icon: Home, label: 'Hoje', to: '/admin' },
-                        { icon: CalendarDays, label: 'Agenda', to: '/admin/agenda' },
-                        { icon: Users, label: 'Clientes', to: '/admin/clientes' },
-                        { icon: Award, label: 'Fidelidade', to: '/admin/fidelidade' },
-                    ].map((item) => {
-                        const active = item.to === '/admin/agenda'
-                        return (
-                            <Link key={item.to} to={item.to} className="flex flex-col items-center gap-1 p-2 flex-1 min-h-[44px]">
-                                <item.icon size={20} className={active ? 'text-vinho' : 'text-secundario'} />
-                                <span className={`text-xs ${active ? 'text-vinho font-semibold' : 'text-secundario'}`}>{item.label}</span>
-                            </Link>
-                        )
-                    })}
-                </div>
-            </nav>
+            <AdminNav active="/admin/agenda" />
         </div>
     )
 }
