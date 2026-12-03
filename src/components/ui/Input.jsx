@@ -11,18 +11,18 @@ const Input = forwardRef(({
             {label && (
                 <label
                     htmlFor={props.id}
-                    className="block text-sm font-medium text-white/70 mb-2"
+                    className="block text-sm font-medium text-secundario mb-2"
                 >
                     {label}
                 </label>
             )}
             <input
                 ref={ref}
-                className={`input ${error ? 'border-red-500' : ''} ${className}`}
+                className={`input ${error ? 'border-red-600' : ''} ${className}`}
                 {...props}
             />
             {error && (
-                <p className="mt-1 text-sm text-red-500">{error}</p>
+                <p className="mt-1 text-sm text-red-700">{error}</p>
             )}
         </div>
     )

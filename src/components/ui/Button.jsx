@@ -13,17 +13,18 @@ const Button = forwardRef(({
 
     const variantClasses = {
         primary: 'btn-primary',
+        gold: 'btn-gold',
         secondary: 'btn-secondary',
         ghost: 'btn-ghost',
     }
 
     const sizeClasses = {
-        sm: 'px-3 py-2 text-xs',
-        md: 'px-6 py-3 text-sm',
+        sm: 'px-4 py-2 text-sm min-h-[40px]',
+        md: 'px-6 py-3',
         lg: 'px-8 py-4 text-base',
     }
 
-    const classes = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`
+    const classes = `${baseClasses} ${variantClasses[variant] || variantClasses.primary} ${sizeClasses[size]} ${className}`
 
     return (
         <button ref={ref} className={classes} {...props}>

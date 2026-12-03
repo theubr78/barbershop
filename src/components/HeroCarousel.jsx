@@ -6,7 +6,7 @@ const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
 
 const prefersReducedMotion = () => Boolean(window.matchMedia?.(REDUCED_MOTION)?.matches)
 
-const HeroCarousel = ({ photos = gallery }) => {
+const HeroCarousel = ({ photos = gallery, className = '', height = 'h-[320px] md:h-[440px]' }) => {
     const trackRef = useRef(null)
     const [current, setCurrent] = useState(0)
     const [hovered, setHovered] = useState(false)
@@ -56,7 +56,7 @@ const HeroCarousel = ({ photos = gallery }) => {
         <section
             aria-roledescription="carrossel"
             aria-label="Cortes feitos na barbearia"
-            className="w-full max-w-md md:max-w-2xl mx-auto"
+            className={`relative w-full ${className}`}
             // No toque o "mouse" não sai de cima: só o ponteiro de mouse conta
             onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
             onPointerLeave={() => setHovered(false)}
@@ -71,7 +71,7 @@ const HeroCarousel = ({ photos = gallery }) => {
                 onScroll={handleScroll}
                 tabIndex={0}
                 aria-label="Fotos dos cortes"
-                className="carousel-track h-[300px] md:h-[480px]"
+                className={`carousel-track ${height}`}
             >
                 {photos.map((photo, index) => (
                     <img
@@ -89,8 +89,12 @@ const HeroCarousel = ({ photos = gallery }) => {
                 ))}
             </div>
 
-            <div className="flex items-center justify-between px-4 md:px-0">
-                <div className="flex -ml-2">
+            {/* Indicadores sobre a foto: filetes dourado/claro + contador */}
+            <div
+                className="absolute inset-x-0 bottom-0 flex items-end justify-between px-3 pb-3"
+                style={{ background: 'linear-gradient(to top, rgba(31,26,24,0.45), transparent)' }}
+            >
+                <div className="flex">
                     {photos.map((photo, index) => (
                         <button
                             key={photo.src}
@@ -98,16 +102,16 @@ const HeroCarousel = ({ photos = gallery }) => {
                             onClick={() => goTo(index)}
                             aria-label={`Foto ${index + 1} de ${total}`}
                             aria-current={index === current ? 'true' : undefined}
-                            className="flex items-center justify-center w-11 h-11"
+                            className="flex items-center justify-center w-9 h-11"
                         >
                             <span
-                                className="block w-7 h-1 transition-colors"
-                                style={{ backgroundColor: index === current ? '#dba442' : 'rgba(255, 255, 255, 0.35)' }}
+                                className="block w-6 h-[3px] transition-colors"
+                                style={{ backgroundColor: index === current ? '#dba442' : 'rgba(246,239,230,0.55)' }}
                             />
                         </button>
                     ))}
                 </div>
-                <p className="text-sm text-white/70 tabular-nums">{current + 1} / {total}</p>
+                <p className="text-sm text-creme-claro/90 tabular-nums font-medium pb-2">{current + 1} / {total}</p>
             </div>
         </section>
     )

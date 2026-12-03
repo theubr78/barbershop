@@ -25,9 +25,15 @@ export const formatCurrency = (value) => {
     }).format(value)
 }
 
+// Preço em reais, sem centavos quando o valor é inteiro: 35 -> "R$ 35"
+export const formatReais = (value) => {
+    const n = Number(value) || 0
+    return Number.isInteger(n) ? `R$ ${n}` : formatCurrency(n)
+}
+
 // Preço do serviço, com "a partir de" quando o valor final é combinado na hora
-export const formatServicePrice = (service) => {
-    const price = formatCurrency(service?.price)
+export const formatServicePrice = (service, compact = false) => {
+    const price = compact ? formatReais(service?.price) : formatCurrency(service?.price)
     return service?.priceFrom ? `a partir de ${price}` : price
 }
 
@@ -38,6 +44,34 @@ export const getServicesByBarber = (services, barberId) => {
 }
 
 export const getFirstName = (name = '') => name.trim().split(' ')[0]
+
+// Duração em texto curto: 30 -> "30 min", 60 -> "1h", 150 -> "2h30"
+export const formatDuration = (minutes) => {
+    const total = Number(minutes) || 0
+    if (total < 60) return `${total} min`
+    const hours = Math.floor(total / 60)
+    const rest = total % 60
+    return rest ? `${hours}h${String(rest).padStart(2, '0')}` : `${hours}h`
+}
+
+// Ordem das categorias de serviço na tabela de preços
+export const CATEGORY_ORDER = ['Cabelo', 'Barba', 'Combo', 'Acabamento', 'Química']
+
+// Agrupa os serviços por categoria, na ordem acima
+export const groupServicesByCategory = (services = []) => {
+    const groups = {}
+    for (const service of services) {
+        const key = service.category || 'Outros'
+        if (!groups[key]) groups[key] = []
+        groups[key].push(service)
+    }
+    const ordered = []
+    for (const name of CATEGORY_ORDER) {
+        if (groups[name]) { ordered.push([name, groups[name]]); delete groups[name] }
+    }
+    for (const name of Object.keys(groups)) ordered.push([name, groups[name]])
+    return ordered
+}
 
 // Data de hoje no fuso do aparelho (AAAA-MM-DD)
 export const localDate = (date = new Date()) => {

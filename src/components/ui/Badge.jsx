@@ -5,9 +5,10 @@ const Badge = ({ children, variant = 'primary', className = '' }) => {
         primary: 'badge-primary',
         gold: 'badge-gold',
         success: 'badge-success',
+        dark: 'badge-dark',
     }
 
-    const classes = `${baseClasses} ${variantClasses[variant]} ${className}`
+    const classes = `${baseClasses} ${variantClasses[variant] || variantClasses.primary} ${className}`
 
     return (
         <span className={classes}>

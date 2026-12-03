@@ -15,6 +15,17 @@ export default {
                 screen: ['100vh', '100dvh'],
             },
             colors: {
+                // Identidade Doron Barber (dez/2026)
+                vinho: '#470103',
+                'vinho-escuro': '#2f0002',
+                dourado: '#dba442',
+                creme: '#f4f1ec',
+                'creme-claro': '#f6efe6',
+                tinta: '#1f1a18',
+                secundario: '#6a605a',
+                linha: '#d6cfc7',
+
+                // Tema antigo (ainda usado em telas do painel não redesenhadas)
                 dark: {
                     900: '#0a0a0a',
                     800: '#121212',
@@ -29,13 +40,12 @@ export default {
                 }
             },
             fontFamily: {
-                sans: ['Inter', 'system-ui', 'sans-serif'],
-                display: ['Outfit', 'system-ui', 'sans-serif'],
+                sans: ['Archivo', 'system-ui', 'sans-serif'],
+                display: ['Gloock', 'Georgia', 'serif'],
             },
             animation: {
                 'fade-in': 'fadeIn 0.3s ease-in-out',
                 'slide-up': 'slideUp 0.4s ease-out',
-                'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
             },
             keyframes: {
                 fadeIn: {
@@ -43,7 +53,7 @@ export default {
                     '100%': { opacity: '1' },
                 },
                 slideUp: {
-                    '0%': { transform: 'translateY(20px)', opacity: '0' },
+                    '0%': { transform: 'translateY(12px)', opacity: '0' },
                     '100%': { transform: 'translateY(0)', opacity: '1' },
                 },
             },

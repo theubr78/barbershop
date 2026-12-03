@@ -7,7 +7,8 @@ const Card = forwardRef(({
     className = '',
     ...props
 }, ref) => {
-    const baseClasses = variant === 'glass' ? 'card-glass' : 'card'
+    // 'glass' era um estilo do tema antigo; agora tudo usa o cartão padrão
+    const baseClasses = 'card'
     const hoverClasses = hover ? 'card-hover' : ''
     const classes = `${baseClasses} ${hoverClasses} ${className}`
 

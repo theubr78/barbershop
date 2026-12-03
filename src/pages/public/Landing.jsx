@@ -1,11 +1,20 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, Scissors, Star, Users, ArrowRight, Clock, Award } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import HeroCarousel from '../../components/HeroCarousel'
-import Card from '../../components/ui/Card'
-import Button from '../../components/ui/Button'
-import { formatCurrency, getFirstName, getServicesByBarber } from '../../utils/helpers'
+import {
+    formatReais,
+    formatServicePrice,
+    formatDuration,
+    getFirstName,
+    getServicesByBarber,
+    groupServicesByCategory,
+    BARBERSHOP_WHATSAPP,
+    generateWhatsAppLink,
+} from '../../utils/helpers'
+
+const PHONE_DISPLAY = '(71) 99213-9485'
 
 const Landing = () => {
     const { services, barbers } = useApp()
@@ -16,80 +25,72 @@ const Landing = () => {
     const tabServices = tabBarber
         ? getServicesByBarber(services, tabBarber.id).filter(s => s.active)
         : []
+    const grouped = groupServicesByCategory(tabServices)
 
     return (
-        <div className="min-h-screen bg-gradient-dark">
-            <HeroCarousel />
+        <div className="min-h-screen bg-creme">
+            {/* ===== Topo vinho: cabeçalho + carrossel + chamada ===== */}
+            <div className="bg-vinho text-creme-claro">
+                <header className="container-custom flex items-center justify-between py-4">
+                    <img src="/brand/doron-wordmark.png" alt="Doron Barber" className="h-7 w-auto" />
+                    <a href={`tel:+55${BARBERSHOP_WHATSAPP}`} className="text-sm font-medium tabular-nums">
+                        {PHONE_DISPLAY}
+                    </a>
+                </header>
 
-            {/* Hero Section */}
-            <section className="relative overflow-hidden">
-                {/* Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-primary opacity-10" />
+                <div className="screen">
+                    <HeroCarousel />
+                </div>
 
-                <div className="container-custom relative z-10 pt-8 pb-20 md:pt-12 md:pb-32">
-                    <div className="max-w-4xl mx-auto text-center">
-                        <h1 className="text-5xl md:text-7xl font-display font-bold mb-6 animate-slide-up">
-                            Estilo e <span className="text-gradient-primary">Elegância</span>
-                            <br />
-                            em Cada Corte
+                <div className="container-custom pt-8 pb-10">
+                    <div className="screen">
+                        <span className="eyebrow text-dourado">
+                            <span className="inline-block w-6 h-px bg-dourado" />
+                            Barbearia
+                        </span>
+                        <h1 className="font-display text-4xl md:text-5xl mt-4 mb-4 text-creme-claro">
+                            Corte bem feito, com horário marcado.
                         </h1>
-                        <p className="text-xl text-white/70 mb-8 max-w-2xl mx-auto">
-                            Agende seu horário com os melhores barbeiros da cidade. Experiência premium, atendimento personalizado.
+                        <p className="text-creme-claro/75 mb-7 max-w-md">
+                            Escolha o serviço, o barbeiro e o horário. Leva menos de um minuto.
                         </p>
-                        <Link to="/agendar">
-                            <Button size="lg" icon={<Calendar size={20} />}>
+                        <Link to="/agendar" className="block">
+                            <span className="btn btn-gold w-full justify-between text-base">
                                 Agendar horário
-                            </Button>
+                                <ArrowRight size={20} />
+                            </span>
                         </Link>
                     </div>
-
-                    {/* Stats */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16 max-w-4xl mx-auto">
-                        {[
-                            { icon: Users, label: 'Clientes', value: '500+' },
-                            { icon: Star, label: 'Avaliação', value: '4.9' },
-                            { icon: Scissors, label: 'Profissionais', value: barbers.length },
-                            { icon: Award, label: 'Anos', value: '8+' },
-                        ].map((stat, index) => (
-                            <Card key={index} variant="glass" className="text-center p-6">
-                                <stat.icon className="mx-auto mb-2 text-accent-purple" size={32} />
-                                <div className="text-2xl font-bold text-white">{stat.value}</div>
-                                <div className="text-sm text-white/60">{stat.label}</div>
-                            </Card>
-                        ))}
-                    </div>
                 </div>
-            </section>
+            </div>
 
-            {/* Services Section */}
-            <section className="py-20">
-                <div className="container-custom">
-                    <div className="text-center mb-12">
-                        <h2 className="text-4xl font-display font-bold mb-4">
-                            Nossos <span className="text-gradient-primary">Serviços</span>
-                        </h2>
-                        <p className="text-white/70">Escolha o serviço perfeito para você</p>
+            {/* ===== Serviços: preços por barbeiro ===== */}
+            <section className="container-custom py-12">
+                <div className="screen">
+                    <div className="flex items-end justify-between border-b-2 border-tinta pb-3 mb-5">
+                        <h2 className="font-display text-3xl text-tinta">Serviços</h2>
+                        <span className="text-sm text-secundario">Preços por barbeiro</span>
                     </div>
 
                     {activeBarbers.length > 1 && (
-                        <div role="tablist" aria-label="Serviços por barbeiro" className="flex justify-center gap-2 mb-8">
-                            {activeBarbers.map((barber) => (
-                                <button
-                                    key={barber.id}
-                                    type="button"
-                                    role="tab"
-                                    id={`tab-${barber.id}`}
-                                    aria-selected={barber.id === tabBarber.id}
-                                    aria-controls="servicos-do-barbeiro"
-                                    onClick={() => setTabBarberId(barber.id)}
-                                    className={`px-6 min-h-[44px] rounded-lg transition-colors ${barber.id === tabBarber.id
-                                        ? 'bg-accent-purple text-white'
-                                        : 'bg-dark-600 text-white/70 hover:text-white'
-                                        }`}
-                                >
-                                    {getFirstName(barber.name)}
-                                </button>
-                            ))}
+                        <div role="tablist" aria-label="Serviços por barbeiro" className="grid grid-cols-2 border border-tinta mb-6">
+                            {activeBarbers.map((barber) => {
+                                const selected = barber.id === tabBarber.id
+                                return (
+                                    <button
+                                        key={barber.id}
+                                        type="button"
+                                        role="tab"
+                                        id={`tab-${barber.id}`}
+                                        aria-selected={selected}
+                                        aria-controls="servicos-do-barbeiro"
+                                        onClick={() => setTabBarberId(barber.id)}
+                                        className={`min-h-[48px] font-semibold transition-colors ${selected ? 'bg-tinta text-creme-claro' : 'bg-transparent text-tinta'}`}
+                                    >
+                                        {getFirstName(barber.name)}
+                                    </button>
+                                )
+                            })}
                         </div>
                     )}
 
@@ -97,117 +98,107 @@ const Landing = () => {
                         id="servicos-do-barbeiro"
                         role={activeBarbers.length > 1 ? 'tabpanel' : undefined}
                         aria-labelledby={activeBarbers.length > 1 ? `tab-${tabBarber.id}` : undefined}
-                        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
                     >
-                        {tabServices.map((service) => (
-                            <Card key={service.id} hover className="group">
-                                <div className="flex items-start justify-between mb-4">
-                                    <div>
-                                        <h3 className="text-xl font-semibold text-white mb-2">
-                                            {service.name}
-                                        </h3>
-                                        <p className="text-sm text-white/60">
-                                            {service.description}
+                        {grouped.map(([category, items]) => (
+                            <div key={category} className="mb-6">
+                                <h3 className="font-sans text-xs font-bold tracking-[0.14em] uppercase text-vinho border-b border-tinta pb-2 mb-1">
+                                    {category}
+                                </h3>
+                                {items.map((service) => (
+                                    <div key={service.id} className="flex items-baseline justify-between gap-4 py-3 border-b border-linha">
+                                        <div>
+                                            <p className="text-tinta">{service.name}</p>
+                                            <p className="text-sm text-secundario">{formatDuration(service.duration)}</p>
+                                        </div>
+                                        <p className="font-semibold text-tinta whitespace-nowrap text-right">
+                                            {service.priceFrom
+                                                ? formatServicePrice(service, true)
+                                                : formatReais(service.price)}
                                         </p>
                                     </div>
-                                    <Scissors className="text-accent-purple group-hover:rotate-12 transition-transform" size={24} />
-                                </div>
-
-                                <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                                    <div className="flex items-center gap-2 text-white/60 text-sm">
-                                        <Clock size={16} />
-                                        <span>{service.duration} min</span>
-                                    </div>
-                                    <div className="text-2xl font-bold text-gradient-primary">
-                                        {service.priceFrom && <span className="block text-xs font-normal">a partir de</span>}
-                                        {formatCurrency(service.price)}
-                                    </div>
-                                </div>
-                            </Card>
+                                ))}
+                            </div>
                         ))}
                     </div>
 
                     {tabBarber && (
-                        <div className="text-center mt-8">
-                            <Link to={`/agendar?barbeiro=${tabBarber.id}`}>
-                                <Button variant="secondary" icon={<ArrowRight size={18} />} iconPosition="right">
-                                    Agendar com {getFirstName(tabBarber.name)}
-                                </Button>
-                            </Link>
-                        </div>
+                        <Link
+                            to={`/agendar?barbeiro=${tabBarber.id}`}
+                            className="inline-flex items-center gap-2 font-semibold text-vinho underline underline-offset-4 min-h-[44px]"
+                        >
+                            Agendar com {getFirstName(tabBarber.name)}
+                            <ArrowRight size={18} />
+                        </Link>
                     )}
                 </div>
             </section>
 
-            {/* Barbers Section */}
-            <section className="py-20 bg-dark-900/50">
-                <div className="container-custom">
-                    <div className="text-center mb-12">
-                        <h2 className="text-4xl font-display font-bold mb-4">
-                            Nossos <span className="text-gradient-gold">Profissionais</span>
-                        </h2>
-                        <p className="text-white/70">Equipe especializada e experiente</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* ===== Barbeiros ===== */}
+            <section className="container-custom pb-12">
+                <div className="screen">
+                    <h2 className="font-display text-3xl text-tinta border-b-2 border-tinta pb-3 mb-5">Barbeiros</h2>
+                    <div className="grid grid-cols-2 border-t border-l border-linha">
                         {activeBarbers.map((barber) => (
-                            <Card key={barber.id} hover className="text-center">
+                            <div key={barber.id} className="border-b border-r border-linha p-4">
                                 <img
                                     src={barber.photo}
                                     alt={barber.name}
-                                    className="w-24 h-24 rounded-full mx-auto mb-4 border-2 border-accent-purple object-cover"
+                                    className="w-full aspect-square object-cover mb-3"
                                 />
-                                <h3 className="text-xl font-semibold text-white mb-2">
-                                    {barber.name}
-                                </h3>
-                                <p className="text-sm text-white/60 mb-4">
-                                    {barber.bio}
+                                <h3 className="font-sans text-lg font-bold text-tinta leading-tight">{barber.name}</h3>
+                                <p className="text-sm text-secundario mb-3">
+                                    {(barber.specialties || []).slice(0, 3).join(', ') || barber.bio}
                                 </p>
-                                <div className="flex flex-wrap gap-2 justify-center">
-                                    {(barber.specialties || []).slice(0, 2).map((specialty, index) => (
-                                        <span
-                                            key={index}
-                                            className="px-3 py-1 rounded-full text-xs bg-accent-purple/20 text-accent-purple"
-                                        >
-                                            {specialty}
-                                        </span>
-                                    ))}
-                                </div>
-                                <Link to={`/agendar?barbeiro=${barber.id}`} className="inline-block mt-6">
-                                    <Button>Agendar com {getFirstName(barber.name)}</Button>
+                                <Link
+                                    to={`/agendar?barbeiro=${barber.id}`}
+                                    className="inline-block font-semibold text-vinho underline underline-offset-4 min-h-[44px]"
+                                >
+                                    Agendar com {getFirstName(barber.name)}
                                 </Link>
-                            </Card>
+                            </div>
                         ))}
                     </div>
                 </div>
             </section>
 
-            {/* CTA Section */}
-            <section className="py-20">
-                <div className="container-custom">
-                    <Card variant="glass" className="text-center p-12 relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-primary opacity-10" />
-                        <div className="relative z-10">
-                            <h2 className="text-4xl font-display font-bold mb-4">
-                                Pronto para uma Nova Experiência?
-                            </h2>
-                            <p className="text-white/70 mb-8 max-w-2xl mx-auto">
-                                Agende seu horário agora mesmo e descubra por que somos a barbearia preferida da região
-                            </p>
-                            <Link to="/agendar">
-                                <Button size="lg" icon={<Calendar size={20} />}>
-                                    Fazer Agendamento
-                                </Button>
-                            </Link>
-                        </div>
-                    </Card>
-                </div>
-            </section>
+            {/* ===== Rodapé vinho ===== */}
+            <footer className="bg-vinho text-creme-claro">
+                <div className="container-custom py-10">
+                    <div className="screen">
+                        <img
+                            src="/brand/doron-lockup.png"
+                            alt="Doron Barber"
+                            className="h-28 w-auto mx-auto mb-8"
+                        />
+                        <Link to="/agendar" className="block mb-8">
+                            <span className="btn btn-gold w-full justify-between text-base">
+                                Agendar horário
+                                <ArrowRight size={20} />
+                            </span>
+                        </Link>
 
-            {/* Footer */}
-            <footer className="py-8 border-t border-white/10">
-                <div className="container-custom text-center text-white/50 text-sm">
-                    <p>© 2024 Barbershop CRM. Todos os direitos reservados.</p>
+                        <div className="border-t border-creme-claro/20 pt-6 grid grid-cols-2 gap-6">
+                            <div>
+                                <p className="eyebrow text-dourado mb-2">WhatsApp</p>
+                                <a
+                                    href={generateWhatsAppLink(BARBERSHOP_WHATSAPP)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-sm text-creme-claro tabular-nums whitespace-nowrap"
+                                >
+                                    {PHONE_DISPLAY}
+                                </a>
+                            </div>
+                            <div>
+                                <p className="eyebrow text-dourado mb-2">Equipe</p>
+                                <Link to="/admin/login" className="text-sm text-creme-claro underline underline-offset-4">
+                                    Área do barbeiro
+                                </Link>
+                            </div>
+                        </div>
+
+                        <p className="text-sm text-creme-claro/60 mt-8">© 2026 Doron Barber</p>
+                    </div>
                 </div>
             </footer>
         </div>
