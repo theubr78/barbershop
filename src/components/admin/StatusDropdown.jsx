@@ -114,7 +114,7 @@ const StatusDropdown = ({ currentStatus, onStatusChange, disabled = false }) => 
                 onClick={handleToggle}
                 disabled={disabled}
                 className={`
-                    flex items-center gap-2 px-3 py-2 rounded-lg border transition-all
+                    flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg border transition-all
                     ${currentStatusObj.bg} ${currentStatusObj.color} border-current
                     ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-opacity-30 cursor-pointer'}
                     text-sm font-medium

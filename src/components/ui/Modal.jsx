@@ -32,13 +32,14 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md' }) => {
             />
 
             {/* Modal */}
-            <div className={`relative glass-elevated rounded-xl w-full ${sizeClasses[size]} animate-slide-up`}>
+            <div className={`relative glass-elevated modal-scroll rounded-xl w-full ${sizeClasses[size]} animate-slide-up`}>
                 {/* Header */}
                 <div className="flex items-center justify-between p-6 border-b border-white/10">
                     <h2 className="text-xl font-semibold text-white">{title}</h2>
                     <button
                         onClick={onClose}
-                        className="p-2 rounded-lg hover:bg-white/10 transition-colors"
+                        aria-label="Fechar"
+                        className="p-3 rounded-lg hover:bg-white/10 transition-colors"
                     >
                         <X size={20} />
                     </button>

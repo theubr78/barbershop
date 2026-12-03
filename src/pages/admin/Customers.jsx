@@ -85,7 +85,7 @@ const Customers = () => {
                 <p className="text-sm text-white/60">Gerencie sua base de clientes</p>
             </div>
 
-            <div className="p-4 pb-24 max-w-7xl mx-auto">
+            <div className="p-4 pb-nav max-w-7xl mx-auto">
                 {/* Absent Customers Alert */}
                 {absentCustomers.length > 0 && (
                     <Card className="mb-4 bg-orange-500/10 border-orange-500/30">
@@ -124,7 +124,7 @@ const Customers = () => {
                     <div className="flex gap-2 overflow-x-auto pb-2">
                         <button
                             onClick={() => setFilter('all')}
-                            className={`px-4 py-2 rounded-lg whitespace-nowrap transition-all ${filter === 'all'
+                            className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${filter === 'all'
                                 ? 'bg-accent-purple text-white'
                                 : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
                                 }`}
@@ -133,7 +133,7 @@ const Customers = () => {
                         </button>
                         <button
                             onClick={() => setFilter('absent')}
-                            className={`px-4 py-2 rounded-lg whitespace-nowrap transition-all ${filter === 'absent'
+                            className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${filter === 'absent'
                                 ? 'bg-accent-purple text-white'
                                 : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
                                 }`}
@@ -142,7 +142,7 @@ const Customers = () => {
                         </button>
                         <button
                             onClick={() => setFilter('active')}
-                            className={`px-4 py-2 rounded-lg whitespace-nowrap transition-all ${filter === 'active'
+                            className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${filter === 'active'
                                 ? 'bg-accent-purple text-white'
                                 : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
                                 }`}
@@ -244,7 +244,7 @@ const Customers = () => {
             </div>
 
             {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden">
+            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
                 <div className="flex items-center justify-around p-2">
                     {[
                         { icon: Home, label: 'Início', to: '/admin' },

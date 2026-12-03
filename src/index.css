@@ -64,6 +64,8 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -72,6 +74,16 @@ body {
   color: var(--text-primary);
   line-height: 1.6;
   overflow-x: hidden;
+  overflow-x: clip;
+  /* Celular deitado: conteúdo fora do notch */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Toque: resposta imediata, sem zoom por toque duplo */
+a, button, [role="button"], input, select, textarea, label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -134,10 +146,12 @@ h1, h2, h3, h4, h5, h6 {
     transition: all var(--transition-base);
   }
   
-  .card-hover:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-lg);
-    border-color: var(--border-medium);
+  @media (hover: hover) {
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--border-medium);
+    }
   }
   
   .card-glass {
@@ -152,6 +166,7 @@ h1, h2, h3, h4, h5, h6 {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    min-height: 44px;
     padding: 0.75rem 1.5rem;
     border-radius: var(--radius-md);
     font-weight: 500;
@@ -169,9 +184,11 @@ h1, h2, h3, h4, h5, h6 {
     box-shadow: var(--shadow-md);
   }
   
-  .btn-primary:hover {
-    box-shadow: var(--shadow-lg), var(--shadow-glow);
-    transform: translateY(-1px);
+  @media (hover: hover) {
+    .btn-primary:hover {
+      box-shadow: var(--shadow-lg), var(--shadow-glow);
+      transform: translateY(-1px);
+    }
   }
   
   .btn-primary:active {
@@ -207,7 +224,10 @@ h1, h2, h3, h4, h5, h6 {
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
     color: var(--text-primary);
-    font-size: 0.875rem;
+    /* Menos de 16px faz o Safari do iPhone dar zoom ao focar o campo */
+    font-size: 1rem;
+    -webkit-appearance: none;
+    appearance: none;
     transition: all var(--transition-base);
     outline: none;
   }
@@ -259,6 +279,26 @@ h1, h2, h3, h4, h5, h6 {
       padding: 0 2rem;
     }
   }
+}
+
+/* Área segura do iPhone (barra inferior e notch) */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+.pb-nav {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+/* Modais: rolam por dentro quando não cabem na tela */
+.modal-scroll {
+  max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Animations */

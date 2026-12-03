@@ -4,8 +4,16 @@ export default {
         "./index.html",
         "./src/**/*.{js,ts,jsx,tsx}",
     ],
+    future: {
+        // Sem hover "grudado" depois do toque no iPhone/Android
+        hoverOnlyWhenSupported: true,
+    },
     theme: {
         extend: {
+            minHeight: {
+                // 100dvh acompanha a barra do Safari/Chrome; 100vh é o plano B
+                screen: ['100vh', '100dvh'],
+            },
             colors: {
                 dark: {
                     900: '#0a0a0a',

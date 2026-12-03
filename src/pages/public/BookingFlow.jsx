@@ -5,7 +5,7 @@ import { useApp } from '../../contexts/AppContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
-import { formatCurrency, validatePhone, validateName, generateTimeSlots, isSlotAvailable, formatDate, generateWhatsAppLink } from '../../utils/helpers'
+import { formatCurrency, validatePhone, validateName, generateTimeSlots, isSlotAvailable, formatDate, generateWhatsAppLink, openExternalLink, safeStorage, cleanPhoneInput } from '../../utils/helpers'
 
 const BookingFlow = () => {
     const navigate = useNavigate()
@@ -30,7 +30,7 @@ const BookingFlow = () => {
 
     // Load from LocalStorage on mount
     useEffect(() => {
-        const saved = localStorage.getItem('barber_user_data')
+        const saved = safeStorage.get('barber_user_data')
         if (saved) {
             try {
                 const parsed = JSON.parse(saved)
@@ -114,7 +114,7 @@ const BookingFlow = () => {
 
             try {
                 // Save to LocalStorage
-                localStorage.setItem('barber_user_data', JSON.stringify({
+                safeStorage.set('barber_user_data', JSON.stringify({
                     name: customerData.name,
                     phone: customerData.phone
                 }))
@@ -146,7 +146,7 @@ const BookingFlow = () => {
 
                 // Small delay to let navigate complete, then open WhatsApp
                 setTimeout(() => {
-                    window.open(whatsappUrl, '_blank')
+                    openExternalLink(whatsappUrl)
                 }, 300)
             } catch (error) {
                 console.error('Error creating booking:', error)
@@ -185,7 +185,7 @@ const BookingFlow = () => {
                 <div className="mb-8">
                     <button
                         onClick={() => step === 1 ? navigate('/') : setStep(step - 1)}
-                        className="flex items-center gap-2 text-white/70 hover:text-white transition-colors mb-6"
+                        className="flex items-center gap-2 min-h-[44px] text-white/70 hover:text-white transition-colors mb-6"
                     >
                         <ArrowLeft size={20} />
                         Voltar
@@ -331,7 +331,7 @@ const BookingFlow = () => {
                         {selectedDate && (
                             <Card>
                                 <h3 className="text-lg font-semibold text-white mb-4">Horários Disponíveis</h3>
-                                <div className="grid grid-cols-4 md:grid-cols-6 gap-2">
+                                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
                                     {getAvailableTimeSlots().map((time) => (
                                         <button
                                             key={time}
@@ -364,6 +364,9 @@ const BookingFlow = () => {
                                 <Input
                                     label="Nome Completo"
                                     type="text"
+                                    autoComplete="name"
+                                    autoCapitalize="words"
+                                    enterKeyHint="next"
                                     value={customerData.name}
                                     onChange={(e) => setCustomerData({ ...customerData, name: e.target.value })}
                                     error={errors.name}
@@ -373,8 +376,11 @@ const BookingFlow = () => {
                                 <Input
                                     label="Telefone (WhatsApp)"
                                     type="tel"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    enterKeyHint="done"
                                     value={customerData.phone}
-                                    onChange={(e) => setCustomerData({ ...customerData, phone: e.target.value })}
+                                    onChange={(e) => setCustomerData({ ...customerData, phone: cleanPhoneInput(e.target.value) })}
                                     onBlur={handlePhoneBlur}
                                     error={errors.phone}
                                     id="phone"

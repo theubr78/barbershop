@@ -39,7 +39,7 @@ const LoyaltyProgram = () => {
                 <p className="text-sm text-white/60">Recompense seus melhores clientes</p>
             </div>
 
-            <div className="p-4 pb-24 max-w-7xl mx-auto">
+            <div className="p-4 pb-nav max-w-7xl mx-auto">
                 {/* Program Overview */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                     {loyaltyConfig.tiers.map((tier, index) => (
@@ -172,7 +172,7 @@ const LoyaltyProgram = () => {
             </div>
 
             {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden">
+            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
                 <div className="flex items-center justify-around p-2">
                     {[
                         { icon: Home, label: 'Início', to: '/admin' },

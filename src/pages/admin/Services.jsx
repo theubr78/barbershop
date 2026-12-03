@@ -24,28 +24,28 @@ const Services = () => {
                 <p className="text-sm text-white/60">Gerencie seu catálogo de serviços</p>
             </div>
 
-            <div className="p-4 pb-24 max-w-7xl mx-auto">
+            <div className="p-4 pb-nav max-w-7xl mx-auto">
                 {/* Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-                    <Card>
+                    <Card className="max-[399px]:p-4">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-lg bg-accent-purple/20">
+                            <div className="max-[399px]:hidden p-2 rounded-lg bg-accent-purple/20">
                                 <Scissors className="text-accent-purple" size={20} />
                             </div>
                             <div>
-                                <div className="text-2xl font-bold text-white">{services.length}</div>
+                                <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">{services.length}</div>
                                 <div className="text-xs text-white/60">Total de Serviços</div>
                             </div>
                         </div>
                     </Card>
 
-                    <Card>
+                    <Card className="max-[399px]:p-4">
                         <div className="flex items-center gap-3">
-                            <div className="p-2 rounded-lg bg-green-500/20">
+                            <div className="max-[399px]:hidden p-2 rounded-lg bg-green-500/20">
                                 <DollarSign className="text-green-500" size={20} />
                             </div>
                             <div>
-                                <div className="text-2xl font-bold text-white">
+                                <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">
                                     {formatCurrency(Math.min(...services.map(s => s.price)))}
                                 </div>
                                 <div className="text-xs text-white/60">Preço Mínimo</div>
@@ -59,7 +59,7 @@ const Services = () => {
                                 <DollarSign className="text-blue-500" size={20} />
                             </div>
                             <div>
-                                <div className="text-2xl font-bold text-white">
+                                <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">
                                     {formatCurrency(Math.max(...services.map(s => s.price)))}
                                 </div>
                                 <div className="text-xs text-white/60">Preço Máximo</div>
@@ -119,7 +119,7 @@ const Services = () => {
             </div>
 
             {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden">
+            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
                 <div className="flex items-center justify-around p-2">
                     {[
                         { icon: Home, label: 'Início', to: '/admin' },

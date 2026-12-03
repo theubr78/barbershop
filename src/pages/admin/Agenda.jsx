@@ -88,13 +88,14 @@ const Agenda = () => {
                 <p className="text-sm text-white/60">Gerencie seus agendamentos e finalize serviços</p>
             </div>
 
-            <div className="p-4 pb-24 max-w-7xl mx-auto">
+            <div className="p-4 pb-nav max-w-7xl mx-auto">
                 {/* Date Navigator */}
                 <Card className="mb-4">
                     <div className="flex items-center justify-between">
                         <button
                             onClick={() => navigateDate(-1)}
-                            className="p-2 rounded-lg hover:bg-white/5 transition-colors"
+                            aria-label="Dia anterior"
+                            className="p-3 rounded-lg hover:bg-white/5 transition-colors"
                         >
                             <ChevronLeft className="text-white/70" size={20} />
                         </button>
@@ -110,7 +111,8 @@ const Agenda = () => {
 
                         <button
                             onClick={() => navigateDate(1)}
-                            className="p-2 rounded-lg hover:bg-white/5 transition-colors"
+                            aria-label="Próximo dia"
+                            className="p-3 rounded-lg hover:bg-white/5 transition-colors"
                         >
                             <ChevronRight className="text-white/70" size={20} />
                         </button>
@@ -126,7 +128,7 @@ const Agenda = () => {
                     <div className="flex gap-2 overflow-x-auto pb-2">
                         <button
                             onClick={() => setSelectedBarber(null)}
-                            className={`px-4 py-2 rounded-lg whitespace-nowrap transition-all ${!selectedBarber
+                            className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${!selectedBarber
                                 ? 'bg-accent-purple text-white'
                                 : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
                                 }`}
@@ -137,7 +139,7 @@ const Agenda = () => {
                             <button
                                 key={barber.id}
                                 onClick={() => setSelectedBarber(barber.id)}
-                                className={`px-4 py-2 rounded-lg whitespace-nowrap transition-all ${selectedBarber === barber.id
+                                className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${selectedBarber === barber.id
                                     ? 'bg-accent-purple text-white'
                                     : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
                                     }`}
@@ -181,8 +183,8 @@ const Agenda = () => {
 
                                             {/* Details */}
                                             <div className="flex-1 min-w-0">
-                                                <div className="flex items-start justify-between gap-2 mb-3">
-                                                    <div>
+                                                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                                                    <div className="min-w-0 break-words">
                                                         <h3 className="text-lg font-semibold text-white">{customer?.name}</h3>
                                                         <p className="text-sm text-white/60">{customer?.phone}</p>
                                                     </div>
@@ -203,7 +205,7 @@ const Agenda = () => {
                                                     </div>
                                                 )}
 
-                                                <div className="grid grid-cols-2 gap-2 text-sm">
+                                                <div className="grid grid-cols-1 min-[400px]:grid-cols-2 gap-2 text-sm">
                                                     <div>
                                                         <span className="text-white/60">Serviço: </span>
                                                         <span className="text-white">{service?.name}</span>
@@ -249,7 +251,7 @@ const Agenda = () => {
             />
 
             {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden">
+            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
                 <div className="flex items-center justify-around p-2">
                     {[
                         { icon: Home, label: 'Início', to: '/admin' },

@@ -37,13 +37,14 @@ const Toast = ({ id, message, type }) => {
     return (
         <div
             className={`flex items-center gap-3 p-4 rounded-lg border-2 ${config.bgColor} ${config.borderColor} shadow-lg backdrop-blur-sm animate-slide-in-right`}
-            style={{ minWidth: '300px', maxWidth: '400px' }}
+            style={{ width: 'min(400px, calc(100vw - 2rem))' }}
         >
             <Icon className={config.iconColor} size={24} />
             <p className="flex-1 text-white font-medium text-sm">{message}</p>
             <button
                 onClick={() => removeToast(id)}
-                className="p-1 rounded hover:bg-white/20 transition-colors"
+                aria-label="Fechar aviso"
+                className="p-3 rounded hover:bg-white/20 transition-colors"
             >
                 <X className="text-white" size={18} />
             </button>

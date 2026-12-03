@@ -68,6 +68,11 @@ export default function Login() {
                             </label>
                             <Input
                                 type="email"
+                                aria-label="Email"
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                spellCheck={false}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="seu-email@exemplo.com"
@@ -83,6 +88,8 @@ export default function Login() {
                             </label>
                             <Input
                                 type="password"
+                                aria-label="Senha"
+                                autoComplete="current-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 placeholder="••••••••"
@@ -121,7 +128,7 @@ export default function Login() {
                 <div className="text-center mt-6">
                     <button
                         onClick={() => navigate('/')}
-                        className="text-sm text-gray-400 hover:text-accent transition-colors"
+                        className="min-h-[44px] text-sm text-gray-400 hover:text-accent transition-colors"
                     >
                         ← Voltar para página inicial
                     </button>

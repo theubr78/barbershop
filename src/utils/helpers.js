@@ -74,6 +74,43 @@ export const getNextTier = (currentPoints, tiers) => {
     return null // Already at max tier
 }
 
+// Abre um link externo (ex.: WhatsApp) fora de um clique direto.
+// Safari e Chrome do celular bloqueiam window.open depois de um await,
+// então no celular navegamos na própria aba.
+export const openExternalLink = (url) => {
+    const isTouch = window.matchMedia?.('(pointer: coarse)').matches
+    const opened = isTouch ? null : window.open(url, '_blank')
+    if (!opened) window.location.href = url
+}
+
+// localStorage pode lançar erro no Safari (cookies bloqueados / modo privado)
+export const safeStorage = {
+    get(key) {
+        try {
+            return window.localStorage.getItem(key)
+        } catch {
+            return null
+        }
+    },
+    set(key, value) {
+        try {
+            window.localStorage.setItem(key, value)
+        } catch {
+            // Sem armazenamento: segue sem salvar
+        }
+    },
+}
+
+// O preenchimento automático do iPhone traz +55, espaços especiais e
+// caracteres invisíveis. Deixa só o número no formato brasileiro.
+export const cleanPhoneInput = (phone) => {
+    return phone
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '')
+        .replace(/\u00A0|\u202F/g, ' ')
+        .replace(/[\u2010-\u2015]/g, '-')
+        .replace(/^\s*\+\s*55\s*/, '')
+}
+
 // Form validation
 export const validateEmail = (email) => {
     const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/

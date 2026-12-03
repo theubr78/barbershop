@@ -91,7 +91,7 @@ const Dashboard = () => {
                 <p className="text-sm text-white/60">Bem-vindo de volta!</p>
             </div>
 
-            <div className="p-4 pb-24 max-w-7xl mx-auto">
+            <div className="p-4 pb-nav max-w-7xl mx-auto">
                 {/* Stats Grid */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     {stats.map((stat, index) => (
@@ -121,7 +121,7 @@ const Dashboard = () => {
                                 Agenda de Hoje
                             </h2>
                             <Link to="/admin/agenda">
-                                <button className="text-sm text-accent-purple hover:text-accent-purple/80">
+                                <button className="min-h-[44px] text-sm text-accent-purple hover:text-accent-purple/80">
                                     Ver Tudo
                                 </button>
                             </Link>
@@ -217,7 +217,7 @@ const Dashboard = () => {
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-semibold text-white">Próximos Agendamentos</h2>
                             <Link to="/admin/agenda">
-                                <button className="text-sm text-accent-purple hover:text-accent-purple/80">
+                                <button className="min-h-[44px] text-sm text-accent-purple hover:text-accent-purple/80">
                                     Ver Agenda
                                 </button>
                             </Link>
@@ -285,7 +285,7 @@ const Dashboard = () => {
             </div>
 
             {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden">
+            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
                 <div className="flex items-center justify-around p-2">
                     {[
                         { icon: Home, label: 'Início', to: '/admin' },
