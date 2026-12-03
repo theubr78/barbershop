@@ -15,6 +15,7 @@ dotenv.config({ path: '.env.local', quiet: true })
 
 const BARBERSHOP_ID = 'demo'
 const SAMUEL_NAME = 'Samuel Rodrigues'
+const SAMUEL_WHATSAPP = '71992139485'
 const APPLY = process.argv.includes('--aplicar')
 
 const SAMUEL_PRICES = [
@@ -27,6 +28,7 @@ const SAMUEL_PRICES = [
 const FELIPE = {
     name: 'Felipe',
     photo: '/barbers/felipe.jpeg',
+    whatsapp: '71982536640',
     bio: 'Corte, barba e sobrancelha.',
     specialties: ['Corte', 'Barba', 'Sobrancelha'],
     active: true,
@@ -116,6 +118,7 @@ async function migrate() {
     if (!samuel) throw new Error(`Barbeiro "${SAMUEL_NAME}" não encontrado`)
 
     console.log('\nSamuel')
+    await update('barbers', samuel, { whatsapp: SAMUEL_WHATSAPP })
     if (!samuel.data.photo || samuel.data.photo.includes('images.unsplash.com')) {
         await update('barbers', samuel, { photo: '/barbers/samuel.jpeg' })
     }
@@ -127,7 +130,11 @@ async function migrate() {
 
     for (const service of samuelServices) {
         const { name, ...prices } = SAMUEL_PRICES.find(p => p.name === service.data.name) || {}
-        await update('services', service, { barberId: samuel.docId, ...prices })
+        const fields = { barberId: samuel.docId, ...prices }
+        if (name === 'Luzes' && service.data.description) {
+            fields.description = service.data.description.replace('R$ 130', 'R$ 120')
+        }
+        await update('services', service, fields)
     }
 
     console.log('\nFelipe')
@@ -139,6 +146,26 @@ async function migrate() {
         const exists = services.some(s => s.data.barberId === felipeId && s.data.name === service.name)
         if (exists) continue
         await create('services', `felipe-${key}`, { ...service, description: '', barberId: felipeId, active: true }, services)
+    }
+
+    // Horários ocupados (públicos) dos agendamentos que ainda vão acontecer
+    console.log('\nHorários ocupados')
+    const today = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().split('T')[0] // Bahia (UTC-3)
+    const slots = await readAll('busySlots')
+    for (const { docId, data } of await readAll('appointments')) {
+        if (data.date < today || data.status === 'cancelled' || slots.some(s => s.docId === docId)) continue
+
+        const service = services.find(s => String(s.data.id ?? s.docId) === String(data.serviceId))
+        changes++
+        console.log(`  criar busySlots/${docId} (${data.date} ${data.time})`)
+        if (APPLY) {
+            await setDoc(doc(db, path('busySlots'), docId), {
+                barberId: data.barberId,
+                date: data.date,
+                time: data.time,
+                duration: service?.data.duration || 30,
+            })
+        }
     }
 
     console.log(`\n${changes} mudança(s) ${APPLY ? 'gravada(s)' : 'a fazer'}.`)

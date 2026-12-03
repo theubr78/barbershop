@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app'
-import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, orderBy, onSnapshot, serverTimestamp } from 'firebase/firestore'
+import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, getDoc, getDocs, query, where, orderBy, onSnapshot, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'firebase/auth'
 import { firebaseConfig } from '../config/firebase'
 
@@ -14,6 +14,10 @@ const getBarbershopPath = (barbershopId) => `barbershops/${barbershopId}`
 
 const getCollectionRef = (barbershopId, collectionName) => {
     return collection(db, getBarbershopPath(barbershopId), collectionName)
+}
+
+const busySlotRef = (barbershopId, appointmentId) => {
+    return doc(db, getBarbershopPath(barbershopId), 'busySlots', appointmentId)
 }
 
 // ==================== SERVICES ====================
@@ -168,27 +172,10 @@ export const customersService = {
 // ==================== APPOINTMENTS ====================
 
 export const appointmentsService = {
-    async getAll(barbershopId) {
-        const appointmentsRef = getCollectionRef(barbershopId, 'appointments')
-        const snapshot = await getDocs(appointmentsRef)
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-    },
-
     async getById(barbershopId, appointmentId) {
         const appointmentRef = doc(db, getBarbershopPath(barbershopId), 'appointments', appointmentId)
         const snapshot = await getDoc(appointmentRef)
         return snapshot.exists() ? { id: snapshot.id, ...snapshot.data() } : null
-    },
-
-    async getByDate(barbershopId, date) {
-        const appointmentsRef = getCollectionRef(barbershopId, 'appointments')
-        const q = query(
-            appointmentsRef,
-            where('date', '==', date),
-            where('status', '!=', 'cancelled')
-        )
-        const snapshot = await getDocs(q)
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
     },
 
     async getByBarber(barbershopId, barberId) {
@@ -202,14 +189,8 @@ export const appointmentsService = {
         return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
     },
 
-    async getByCustomer(barbershopId, customerId) {
-        const appointmentsRef = getCollectionRef(barbershopId, 'appointments')
-        const q = query(appointmentsRef, where('customerId', '==', customerId))
-        const snapshot = await getDocs(q)
-        return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-    },
-
-    async add(barbershopId, appointment) {
+    // Grava o agendamento e o horário ocupado juntos (os dois ou nenhum)
+    async add(barbershopId, appointment, duration = 30) {
         const appointmentsRef = getCollectionRef(barbershopId, 'appointments')
         const { _clientId, ...cleanAppointment } = appointment
         const appointmentData = {
@@ -218,39 +199,72 @@ export const appointmentsService = {
             status: cleanAppointment.status || 'pending'
         }
 
-        if (_clientId) {
-            // Idempotent write: same _clientId always writes to same document
-            const docRef = doc(appointmentsRef, _clientId)
-            await setDoc(docRef, appointmentData)
-            return { id: _clientId, ...appointmentData }
-        }
+        // Idempotent write: same _clientId always writes to same document
+        const appointmentRef = _clientId ? doc(appointmentsRef, _clientId) : doc(appointmentsRef)
 
-        // Fallback: auto-generated ID (backward compatible)
-        const docRef = await addDoc(appointmentsRef, appointmentData)
-        return { id: docRef.id, ...appointmentData }
+        const batch = writeBatch(db)
+        batch.set(appointmentRef, appointmentData)
+        batch.set(busySlotRef(barbershopId, appointmentRef.id), {
+            barberId: appointmentData.barberId,
+            date: appointmentData.date,
+            time: appointmentData.time,
+            duration,
+        })
+        await batch.commit()
+
+        return { id: appointmentRef.id, ...appointmentData }
     },
 
+    // Cancelar libera o horário no site
     async update(barbershopId, appointmentId, updates) {
         const appointmentRef = doc(db, getBarbershopPath(barbershopId), 'appointments', appointmentId)
-        await updateDoc(appointmentRef, updates)
+        const batch = writeBatch(db)
+        batch.update(appointmentRef, updates)
+        if (updates.status === 'cancelled') batch.delete(busySlotRef(barbershopId, appointmentId))
+        await batch.commit()
         return { id: appointmentId, ...updates }
     },
 
     async delete(barbershopId, appointmentId) {
-        const appointmentRef = doc(db, getBarbershopPath(barbershopId), 'appointments', appointmentId)
-        await deleteDoc(appointmentRef)
+        const batch = writeBatch(db)
+        batch.delete(doc(db, getBarbershopPath(barbershopId), 'appointments', appointmentId))
+        batch.delete(busySlotRef(barbershopId, appointmentId))
+        await batch.commit()
     },
 
     async updateStatus(barbershopId, appointmentId, status) {
         return await this.update(barbershopId, appointmentId, { status })
     },
 
-    subscribe(barbershopId, callback) {
-        const appointmentsRef = getCollectionRef(barbershopId, 'appointments')
-        return onSnapshot(appointmentsRef, (snapshot) => {
+    // As regras recusam consultas sem o filtro do próprio barbeiro
+    subscribeByBarber(barbershopId, barberId, callback, onError) {
+        const q = query(getCollectionRef(barbershopId, 'appointments'), where('barberId', '==', barberId))
+        return onSnapshot(q, (snapshot) => {
             const appointments = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             callback(appointments)
-        })
+        }, onError)
+    }
+}
+
+// ==================== BUSY SLOTS ====================
+
+// Horários ocupados: públicos, só com barberId, date, time e duration
+export const busySlotsService = {
+    subscribe(barbershopId, fromDate, callback, onError) {
+        const q = query(getCollectionRef(barbershopId, 'busySlots'), where('date', '>=', fromDate))
+        return onSnapshot(q, (snapshot) => {
+            callback(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })))
+        }, onError)
+    }
+}
+
+// ==================== STAFF ====================
+
+// Liga o login (uid) ao barbeiro. Criado à mão no console do Firebase.
+export const staffService = {
+    async get(barbershopId, uid) {
+        const snapshot = await getDoc(doc(db, getBarbershopPath(barbershopId), 'staff', uid))
+        return snapshot.exists() ? snapshot.data() : null
     }
 }
 

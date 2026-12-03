@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import Dashboard from '../pages/admin/Dashboard'
 import { BrowserRouter } from 'react-router-dom'
 
@@ -26,7 +26,7 @@ const mockAppointments = [
 ]
 
 const mockStatistics = {
-    today: { appointments: 2, revenue: 100 },
+    today: { appointments: 2, completed: 1, revenue: 100 },
     week: { appointments: 10, revenue: 500 },
     month: { appointments: 40, revenue: 2000, newCustomers: 5 }
 }
@@ -51,6 +51,14 @@ vi.mock('../contexts/AppContext', async (importOriginal) => {
     }
 })
 
+const mockLogout = vi.fn().mockResolvedValue()
+
+vi.mock('../contexts/AuthContext', () => ({
+    useAuth: () => ({ barberId: 'b1', logout: mockLogout })
+}))
+
+const cardOf = (label) => screen.getByText(label).closest('.card')
+
 describe('Admin Dashboard', () => {
     it('should render statistics correctly', () => {
         render(
@@ -59,14 +67,29 @@ describe('Admin Dashboard', () => {
             </BrowserRouter>
         )
 
-        // Check stats
-        expect(screen.getByText('Receita Hoje')).toBeInTheDocument()
-        // We look for formatted currency. "100" -> "R$ 100,00" approx
-        expect(screen.getByText(/100/)).toBeInTheDocument()
+        expect(cardOf('Agendados Hoje')).toHaveTextContent('2')
+        expect(cardOf('Concluídos Hoje')).toHaveTextContent('1')
+        expect(cardOf('Faturamento Hoje')).toHaveTextContent('100,00')
+        expect(cardOf('Agendados na Semana')).toHaveTextContent('10')
+    })
 
-        const weeks = screen.getAllByText('Esta Semana')
-        expect(weeks.length).toBeGreaterThan(0)
-        expect(screen.getByText('10')).toBeInTheDocument() // Week appointments value
+    it('não mostra nada por barbeiro', () => {
+        render(
+            <BrowserRouter>
+                <Dashboard />
+            </BrowserRouter>
+        )
+        expect(screen.queryByText(/Barber Jack/)).not.toBeInTheDocument()
+    })
+
+    it('sai da conta', async () => {
+        render(
+            <BrowserRouter>
+                <Dashboard />
+            </BrowserRouter>
+        )
+        fireEvent.click(screen.getByText('Sair'))
+        await waitFor(() => expect(mockLogout).toHaveBeenCalled())
     })
 
     it('should render upcoming appointments', () => {

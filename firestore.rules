@@ -1,49 +1,80 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper function to check if user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
+
+    // Vínculo login -> barbeiro: staff/{uid} = { barberId, role }
+    function staffDoc(shop) {
+      return get(/databases/$(database)/documents/barbershops/$(shop)/staff/$(request.auth.uid));
     }
-    
-    // Helper function to check if user is admin of the barbershop
-    function isAdmin(barbershopId) {
-      return isAuthenticated() && 
-             (request.auth.token.email == 'samuel.r.28@hotmail.com' || request.auth.token.barbershopId == barbershopId);
+    function isStaff(shop) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/barbershops/$(shop)/staff/$(request.auth.uid));
     }
-    
-    // Barbershops collection - only admins can create/modify
-    match /barbershops/{barbershopId} {
-      allow read: if true; // Public can read barbershop info
-      allow write: if isAdmin(barbershopId);
-      
-      // Services subcollection
+    function myBarberId(shop) {
+      return staffDoc(shop).data.barberId;
+    }
+    function isOwner(shop) {
+      return isStaff(shop) && staffDoc(shop).data.role == 'owner';
+    }
+
+    // Horário ocupado: só estes campos, e iguais aos do agendamento de mesmo id
+    function isValidBusySlot(shop, slotId) {
+      let slot = request.resource.data;
+      let appointment = getAfter(/databases/$(database)/documents/barbershops/$(shop)/appointments/$(slotId)).data;
+      return slot.keys().hasOnly(['barberId', 'date', 'time', 'duration']) &&
+        slot.duration is int && slot.duration > 0 && slot.duration <= 480 &&
+        slot.barberId == appointment.barberId &&
+        slot.date == appointment.date &&
+        slot.time == appointment.time;
+    }
+
+    match /barbershops/{shop} {
+      allow read: if true;
+      allow write: if isOwner(shop);
+
+      // Criado à mão no console do Firebase; ninguém escreve pelo site
+      match /staff/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      // Cada barbeiro cuida só dos próprios serviços
       match /services/{serviceId} {
-        allow read: if true; // Public needs to see services for booking
-        allow create, update, delete: if isAdmin(barbershopId);
-      }
-      
-      // Barbers subcollection
-      match /barbers/{barberId} {
-        allow read: if true; // Public needs to see barbers for booking
-        allow create, update, delete: if isAdmin(barbershopId);
-      }
-      
-      // Customers subcollection
-      match /customers/{customerId} {
-        allow read: if isAdmin(barbershopId); // Dados pessoais: nunca público
-        allow create: if true; // Allow public to create customer during booking
-        allow update, delete: if isAdmin(barbershopId);
-      }
-      
-      // Appointments subcollection
-      match /appointments/{appointmentId} {
-        // Público para bloquear horários ocupados no site (sem nome nem telefone).
-        // Rever na Etapa 4.
         allow read: if true;
-        allow create: if true; // Allow public to create appointments
-        allow update, delete: if isAdmin(barbershopId);
+        allow create: if isStaff(shop) && request.resource.data.barberId == myBarberId(shop);
+        allow update: if isStaff(shop) &&
+          resource.data.barberId == myBarberId(shop) &&
+          request.resource.data.barberId == myBarberId(shop);
+        allow delete: if isStaff(shop) && resource.data.barberId == myBarberId(shop);
+      }
+
+      match /barbers/{barberId} {
+        allow read: if true;
+        allow create, delete: if isOwner(shop);
+        allow update: if isStaff(shop) && barberId == myBarberId(shop);
+      }
+
+      // Compartilhados entre os barbeiros. Dados pessoais: nunca público
+      match /customers/{customerId} {
+        allow read, update: if isStaff(shop);
+        allow create: if true;
+        allow delete: if isOwner(shop);
+      }
+
+      // Cada barbeiro vê e altera só os próprios agendamentos
+      match /appointments/{appointmentId} {
+        allow create: if true;
+        allow read, delete: if isStaff(shop) && resource.data.barberId == myBarberId(shop);
+        allow update: if isStaff(shop) &&
+          resource.data.barberId == myBarberId(shop) &&
+          request.resource.data.barberId == myBarberId(shop);
+      }
+
+      // Público, sem dados pessoais: o site usa para bloquear horários
+      match /busySlots/{slotId} {
+        allow read: if true;
+        allow create: if isValidBusySlot(shop, slotId);
+        allow delete: if isStaff(shop) && (resource == null || resource.data.barberId == myBarberId(shop));
       }
     }
   }

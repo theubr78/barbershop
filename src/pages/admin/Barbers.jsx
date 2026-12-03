@@ -1,11 +1,16 @@
 import { Link } from 'react-router-dom'
 import { User, Star, Clock, Home, CalendarDays, Users, Award } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
+import { useAuth } from '../../contexts/AuthContext'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 
 const Barbers = () => {
-    const { barbers, appointments } = useApp()
+    const { barbers: allBarbers, appointments } = useApp()
+    const { barberId, isOwner } = useAuth()
+
+    // O dono vê a lista; os demais, só o próprio perfil
+    const barbers = isOwner ? allBarbers : allBarbers.filter(b => b.id === barberId)
 
     // Calculate stats for each barber
     const barbersWithStats = barbers.map(barber => {
@@ -20,7 +25,7 @@ const Barbers = () => {
     })
 
     const getScheduleInfo = (schedule) => {
-        const workingDays = Object.entries(schedule).filter(([_, time]) => time !== null)
+        const workingDays = Object.entries(schedule || {}).filter(([_, time]) => time !== null)
         const dayNames = {
             monday: 'Seg',
             tuesday: 'Ter',
@@ -38,8 +43,8 @@ const Barbers = () => {
         <div className="min-h-screen bg-gradient-dark">
             {/* Header */}
             <div className="bg-dark-800 border-b border-white/10 p-4">
-                <h1 className="text-2xl font-display font-bold text-white">Barbeiros</h1>
-                <p className="text-sm text-white/60">Gerencie sua equipe</p>
+                <h1 className="text-2xl font-display font-bold text-white">{isOwner ? 'Barbeiros' : 'Meu Perfil'}</h1>
+                {isOwner && <p className="text-sm text-white/60">Gerencie sua equipe</p>}
             </div>
 
             <div className="p-4 pb-nav max-w-7xl mx-auto">
@@ -80,7 +85,7 @@ const Barbers = () => {
                                 <div className="text-2xl font-bold text-white">
                                     {appointments.length}
                                 </div>
-                                <div className="text-xs text-white/60">Agendamentos Total</div>
+                                <div className="text-xs text-white/60">Meus Agendamentos</div>
                             </div>
                         </div>
                     </Card>
@@ -116,7 +121,7 @@ const Barbers = () => {
                             <div className="mb-4">
                                 <p className="text-xs text-white/60 mb-2">Especialidades:</p>
                                 <div className="flex flex-wrap gap-2">
-                                    {barber.specialties.map((specialty, index) => (
+                                    {(barber.specialties || []).map((specialty, index) => (
                                         <span
                                             key={index}
                                             className="px-3 py-1 rounded-full text-xs bg-accent-purple/20 text-accent-purple"
@@ -136,17 +141,19 @@ const Barbers = () => {
                                 <p className="text-sm text-white">{getScheduleInfo(barber.schedule)}</p>
                             </div>
 
-                            {/* Stats */}
-                            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
-                                <div className="text-center">
-                                    <div className="text-xl font-bold text-white">{barber.totalAppointments}</div>
-                                    <div className="text-xs text-white/60">Agendamentos</div>
+                            {/* Stats: só as próprias, os agendamentos dos outros não são carregados */}
+                            {barber.id === barberId && (
+                                <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
+                                    <div className="text-center">
+                                        <div className="text-xl font-bold text-white">{barber.totalAppointments}</div>
+                                        <div className="text-xs text-white/60">Agendamentos</div>
+                                    </div>
+                                    <div className="text-center">
+                                        <div className="text-xl font-bold text-accent-purple">{barber.completedAppointments}</div>
+                                        <div className="text-xs text-white/60">Concluídos</div>
+                                    </div>
                                 </div>
-                                <div className="text-center">
-                                    <div className="text-xl font-bold text-accent-purple">{barber.completedAppointments}</div>
-                                    <div className="text-xs text-white/60">Concluídos</div>
-                                </div>
-                            </div>
+                            )}
                         </Card>
                     ))}
                 </div>

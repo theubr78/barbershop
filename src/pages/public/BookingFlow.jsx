@@ -5,12 +5,12 @@ import { useApp } from '../../contexts/AppContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import Input from '../../components/ui/Input'
-import { formatCurrency, formatServicePrice, getServicesByBarber, validatePhone, validateName, generateTimeSlots, isSlotAvailable, formatDate, generateWhatsAppLink, openExternalLink, safeStorage, cleanPhoneInput } from '../../utils/helpers'
+import { formatCurrency, formatServicePrice, getServicesByBarber, validatePhone, validateName, generateTimeSlots, isSlotAvailable, formatDate, generateWhatsAppLink, BARBERSHOP_WHATSAPP, openExternalLink, safeStorage, cleanPhoneInput } from '../../utils/helpers'
 
 const BookingFlow = () => {
     const navigate = useNavigate()
     const [searchParams] = useSearchParams()
-    const { services, barbers, appointments, addAppointment, addCustomer, customers } = useApp()
+    const { services, barbers, busySlots, addAppointment, addCustomer, customers } = useApp()
 
     const [step, setStep] = useState(1)
     const [selectedService, setSelectedService] = useState(null)
@@ -99,7 +99,7 @@ const BookingFlow = () => {
 
         const slots = generateTimeSlots(schedule.start, schedule.end, 30)
         const duration = selectedService?.duration || 30
-        return slots.filter(slot => isSlotAvailable(slot, appointments, selectedBarber.id, selectedDate, duration, services))
+        return slots.filter(slot => isSlotAvailable(slot, busySlots, selectedBarber.id, selectedDate, duration, services))
     }
 
     const handlePhoneBlur = () => {
@@ -140,6 +140,8 @@ const BookingFlow = () => {
                 return
             }
 
+            setErrors({})
+
             // Generate a stable booking ID (persists across retries)
             if (!bookingIdRef.current) {
                 bookingIdRef.current = `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
@@ -168,14 +170,14 @@ const BookingFlow = () => {
                     state: {
                         appointment: { id: appointment.id, date: selectedDate, time: selectedTime, status: 'pending' },
                         service: { name: selectedService.name, price: selectedService.price, priceFrom: Boolean(selectedService.priceFrom), duration: selectedService.duration, description: selectedService.description },
-                        barber: { name: selectedBarber.name, photo: selectedBarber.photo, specialties: selectedBarber.specialties },
+                        barber: { name: selectedBarber.name, photo: selectedBarber.photo, whatsapp: selectedBarber.whatsapp || null, specialties: selectedBarber.specialties },
                         customer: { name: customerData.name, phone: customerData.phone },
                     }
                 })
 
                 // Auto-redirect to WhatsApp
                 const whatsappMessage = `Olá! Acabei de agendar um horário:\n\n📅 Data: ${formatDate(selectedDate)}\n⏰ Horário: ${selectedTime}\n✂️ Serviço: ${selectedService.name}\n👤 Barbeiro: ${selectedBarber.name}\n💰 Valor: ${formatServicePrice(selectedService)}\n\nNome: ${customerData.name}\nTelefone: ${customerData.phone}\n\nAguardo confirmação!`
-                const whatsappUrl = generateWhatsAppLink('71992139485', whatsappMessage)
+                const whatsappUrl = generateWhatsAppLink(selectedBarber.whatsapp || BARBERSHOP_WHATSAPP, whatsappMessage)
 
                 // Small delay to let navigate complete, then open WhatsApp
                 setTimeout(() => {
@@ -454,6 +456,10 @@ const BookingFlow = () => {
                             </div>
                         </Card>
                     </div>
+                )}
+
+                {step === 4 && errors.general && (
+                    <p role="alert" className="max-w-2xl mx-auto mt-4 text-red-500">{errors.general}</p>
                 )}
 
                 {/* Navigation */}

@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom'
 import { Scissors, Clock, DollarSign, Home, CalendarDays, Users, Award } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
+import { useAuth } from '../../contexts/AuthContext'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
-import { formatCurrency } from '../../utils/helpers'
+import { formatCurrency, getServicesByBarber } from '../../utils/helpers'
 
 const Services = () => {
-    const { services } = useApp()
+    const { services: allServices } = useApp()
+    const { barberId } = useAuth()
+    const services = getServicesByBarber(allServices, barberId)
 
     const servicesByCategory = services.reduce((acc, service) => {
         if (!acc[service.category]) {
@@ -46,7 +49,7 @@ const Services = () => {
                             </div>
                             <div>
                                 <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">
-                                    {formatCurrency(Math.min(...services.map(s => s.price)))}
+                                    {formatCurrency(services.length ? Math.min(...services.map(s => s.price)) : 0)}
                                 </div>
                                 <div className="text-xs text-white/60">Preço Mínimo</div>
                             </div>
@@ -60,7 +63,7 @@ const Services = () => {
                             </div>
                             <div>
                                 <div className="text-xl min-[400px]:text-2xl font-bold text-white whitespace-nowrap">
-                                    {formatCurrency(Math.max(...services.map(s => s.price)))}
+                                    {formatCurrency(services.length ? Math.max(...services.map(s => s.price)) : 0)}
                                 </div>
                                 <div className="text-xs text-white/60">Preço Máximo</div>
                             </div>

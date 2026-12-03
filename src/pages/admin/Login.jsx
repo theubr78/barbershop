@@ -28,7 +28,7 @@ export default function Login() {
             navigate('/admin')
         } catch (err) {
             console.error('Login error:', err)
-            setError('Email ou senha incorretos')
+            setError(err.accessDenied ? err.message : 'Email ou senha incorretos')
         } finally {
             setLoading(false)
         }

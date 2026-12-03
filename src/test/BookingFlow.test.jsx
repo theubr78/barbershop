@@ -43,7 +43,7 @@ vi.mock('../contexts/AppContext', async (importOriginal) => {
         useApp: () => ({
             services: mockServices,
             barbers: mockBarbers,
-            appointments: [],
+            busySlots: [],
             addAppointment: mockAddAppointment,
             addCustomer: mockAddCustomer,
             customers: []
@@ -160,6 +160,22 @@ describe('BookingFlow Integration', () => {
         fireEvent.click(screen.getByText('Felipe'))
         next()
         expect(screen.getByText('Próximo').closest('button')).toBeDisabled()
+    })
+
+    it('avisa quando o agendamento não é gravado', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => { })
+        mockAddAppointment.mockRejectedValue(new Error('falhou'))
+        renderFlow('/agendar?barbeiro=b1')
+        fireEvent.click(screen.getByText('Corte de Cabelo'))
+        next()
+        chooseDateAndTime()
+        next()
+        fireEvent.change(screen.getByLabelText(/Nome Completo/i), { target: { value: 'Test User' } })
+        fireEvent.change(screen.getByLabelText(/Telefone/i), { target: { value: '(11) 99999-9999' } })
+        fireEvent.click(screen.getByText('Confirmar Agendamento'))
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Erro ao criar agendamento')
+        expect(mockNavigate).not.toHaveBeenCalled()
     })
 
     it('mostra erro se os dados são inválidos', async () => {

@@ -39,6 +39,13 @@ export const getServicesByBarber = (services, barberId) => {
 
 export const getFirstName = (name = '') => name.trim().split(' ')[0]
 
+// Data de hoje no fuso do aparelho (AAAA-MM-DD)
+export const localDate = (date = new Date()) => {
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${date.getFullYear()}-${month}-${day}`
+}
+
 // Days calculation
 export const getDaysSinceLastVisit = (lastVisit) => {
     if (!lastVisit) return null
@@ -47,6 +54,9 @@ export const getDaysSinceLastVisit = (lastVisit) => {
 }
 
 // WhatsApp helpers
+// Usado quando o barbeiro não tem número próprio
+export const BARBERSHOP_WHATSAPP = '71992139485'
+
 export const generateWhatsAppLink = (phone, message = '') => {
     // Remove all non-numeric characters
     const cleanPhone = phone.replace(/\D/g, '')
@@ -181,7 +191,7 @@ export const isSlotAvailable = (timeSlot, appointments, barberId, date, serviceD
         if (apt.barberId !== barberId || apt.date !== date || apt.status === 'cancelled') return false
 
         const existingService = services.find(s => s.id === apt.serviceId)
-        const existingDuration = existingService?.duration || 30
+        const existingDuration = apt.duration || existingService?.duration || 30
 
         const aptStart = parseTime(apt.time)
         const aptEnd = aptStart + existingDuration * 60 * 1000

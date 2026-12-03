@@ -1,13 +1,15 @@
-import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo } from 'react'
 import { useAuth } from './AuthContext'
 import { useBarbershop } from './BarbershopContext'
 import {
     servicesService,
     barbersService,
     customersService,
-    appointmentsService
+    appointmentsService,
+    busySlotsService
 } from '../services/firebaseService'
 import { loyaltyConfig } from '../data/mockData' // Keep loyalty config as constant
+import { localDate } from '../utils/helpers'
 import { mergeCustomersByPhone } from '../utils/customers'
 import { withBarberPhoto } from '../utils/barberPhoto'
 
@@ -23,15 +25,15 @@ export const useApp = () => {
 
 export const AppProvider = ({ children }) => {
     const { barbershopId } = useBarbershop()
-    const { user } = useAuth()
-    const userId = user?.uid
+    const { staff } = useAuth()
+    const myBarberId = staff?.barberId
 
     // State
     const [services, setServices] = useState([])
     const [barbers, setBarbers] = useState([])
     const [customers, setCustomers] = useState([])
     const [appointments, setAppointments] = useState([])
-    const [statistics, setStatistics] = useState({ today: {}, week: {}, month: {} })
+    const [busySlots, setBusySlots] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
 
@@ -50,7 +52,7 @@ export const AppProvider = ({ children }) => {
                 setError(null)
 
                 // Load all data in parallel
-                const [servicesData, barbersData, appointmentsData] = await Promise.all([
+                const [servicesData, barbersData] = await Promise.all([
                     servicesService.getAll(barbershopId).catch(err => {
                         console.error('Error loading services:', err)
                         return []
@@ -58,25 +60,16 @@ export const AppProvider = ({ children }) => {
                     barbersService.getAll(barbershopId).catch(err => {
                         console.error('Error loading barbers:', err)
                         return []
-                    }),
-                    appointmentsService.getAll(barbershopId).catch(err => {
-                        console.error('Error loading appointments:', err)
-                        return []
                     })
                 ])
 
                 console.log('Data loaded:', {
                     services: servicesData.length,
-                    barbers: barbersData.length,
-                    appointments: appointmentsData.length
+                    barbers: barbersData.length
                 })
 
                 setServices(servicesData)
                 setBarbers(barbersData.map(withBarberPhoto))
-                setAppointments(appointmentsData)
-
-                // Calculate statistics
-                calculateStatistics(appointmentsData, servicesData)
             } catch (err) {
                 console.error('Error loading data:', err)
                 setError(err.message)
@@ -90,7 +83,7 @@ export const AppProvider = ({ children }) => {
 
     // Clientes têm dados pessoais: só carregam com login, nunca no site público
     useEffect(() => {
-        if (!barbershopId || !userId) {
+        if (!barbershopId || !myBarberId) {
             setCustomers([])
             return
         }
@@ -101,41 +94,48 @@ export const AppProvider = ({ children }) => {
             setCustomers,
             err => console.error('Error loading customers:', err)
         )
-    }, [barbershopId, userId])
+    }, [barbershopId, myBarberId])
 
     // O agendamento público sempre cria um cadastro novo (não pode consultar os
     // existentes). Aqui o repetido, ainda sem histórico, vira o cadastro original.
     const { customers: mergedCustomers, aliases } = useMemo(() => mergeCustomersByPhone(customers), [customers])
     const resolveCustomerId = (id) => aliases.get(id) || id
 
-    // Keep a ref to services for use inside the listener without causing re-subscriptions
-    const servicesRef = useRef(services)
-    useEffect(() => { servicesRef.current = services }, [services])
+    // Cada barbeiro só recebe os próprios agendamentos
+    useEffect(() => {
+        if (!barbershopId || !myBarberId) {
+            setAppointments([])
+            return
+        }
 
-    // Real-time listeners for appointments (most critical for live updates)
+        return appointmentsService.subscribeByBarber(
+            barbershopId,
+            myBarberId,
+            setAppointments,
+            err => console.error('Error loading appointments:', err)
+        )
+    }, [barbershopId, myBarberId])
+
+    // Horários ocupados de todos os barbeiros, para o agendamento público
     useEffect(() => {
         if (!barbershopId) return
 
-        const unsubscribe = appointmentsService.subscribe(barbershopId, (updatedAppointments) => {
-            setAppointments(updatedAppointments)
-
-            // Recalculate statistics when appointments change
-            if (servicesRef.current.length > 0) {
-                calculateStatistics(updatedAppointments, servicesRef.current)
-            }
-        })
-
-        return unsubscribe
+        return busySlotsService.subscribe(
+            barbershopId,
+            localDate(),
+            setBusySlots,
+            err => console.error('Error loading busy slots:', err)
+        )
     }, [barbershopId])
 
-    // Calculate statistics helper
-    const calculateStatistics = (appointmentsData, servicesData) => {
+    // Números do painel: só dos agendamentos do barbeiro logado
+    const statistics = useMemo(() => {
         const today = new Date().toISOString().split('T')[0]
         const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
         const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
 
         const getStats = (startDate, endDate = today) => {
-            const filtered = appointmentsData.filter(apt => {
+            const filtered = appointments.filter(apt => {
                 const aptDate = apt.date
                 return aptDate >= startDate && aptDate <= endDate && apt.status !== 'cancelled'
             })
@@ -145,7 +145,7 @@ export const AppProvider = ({ children }) => {
 
             const realizedRevenue = filtered.reduce((sum, apt) => {
                 if (apt.status === 'completed' && !apt.redeemed) {
-                    const service = servicesData.find(s => s.id === apt.serviceId)
+                    const service = services.find(s => s.id === apt.serviceId)
                     return sum + (service?.price || 0)
                 }
                 return sum
@@ -153,7 +153,7 @@ export const AppProvider = ({ children }) => {
 
             const projectedRevenue = filtered.reduce((sum, apt) => {
                 if (apt.status !== 'cancelled' && !apt.redeemed) {
-                    const service = servicesData.find(s => s.id === apt.serviceId)
+                    const service = services.find(s => s.id === apt.serviceId)
                     return sum + (service?.price || 0)
                 }
                 return sum
@@ -161,18 +161,19 @@ export const AppProvider = ({ children }) => {
 
             return {
                 appointments: filtered.length,
+                completed: filtered.filter(apt => apt.status === 'completed').length,
                 revenue: realizedRevenue, // Primary metric is now Realized Revenue
                 projectedRevenue: projectedRevenue,
                 newCustomers: 0
             }
         }
 
-        setStatistics({
+        return {
             today: getStats(today),
             week: getStats(weekAgo),
             month: getStats(monthAgo)
-        })
-    }
+        }
+    }, [appointments, services])
 
     // ==================== SERVICES CRUD ====================
 
@@ -276,7 +277,8 @@ export const AppProvider = ({ children }) => {
 
     const addAppointment = async (appointment) => {
         try {
-            const newAppointment = await appointmentsService.add(barbershopId, appointment)
+            const service = services.find(s => s.id === appointment.serviceId)
+            const newAppointment = await appointmentsService.add(barbershopId, appointment, service?.duration)
 
             // Visitas, gasto e pontos são somados na conclusão (completeService)
             // Real-time listener will update state automatically
@@ -407,6 +409,7 @@ export const AppProvider = ({ children }) => {
         barbers,
         customers: mergedCustomers,
         appointments,
+        busySlots,
         statistics,
         loyaltyConfig,
         loading,

@@ -1,5 +1,4 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import SetupAdmin from './SetupAdmin'
 import { AuthProvider } from './contexts/AuthContext'
 import { BarbershopProvider } from './contexts/BarbershopContext'
 import { AppProvider } from './contexts/AppContext'
@@ -24,13 +23,12 @@ import Barbers from './pages/admin/Barbers'
 function App() {
     return (
         <Router>
-            <AuthProvider>
-                <BarbershopProvider>
+            <BarbershopProvider>
+                <AuthProvider>
                     <ToastProvider>
                         <AppProvider>
                             <Routes>
                                 {/* Public Routes */}
-                                <Route path="/setup-admin" element={<SetupAdmin />} />
                                 <Route path="/" element={<Landing />} />
                                 <Route path="/agendar" element={<BookingFlow />} />
                                 <Route path="/confirmacao/:id" element={<BookingConfirmation />} />
@@ -49,8 +47,8 @@ function App() {
                             <ToastContainer />
                         </AppProvider>
                     </ToastProvider>
-                </BarbershopProvider>
-            </AuthProvider>
+                </AuthProvider>
+            </BarbershopProvider>
         </Router>
     )
 }

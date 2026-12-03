@@ -3,7 +3,7 @@ import { CheckCircle, Calendar, User, Scissors, Clock, ArrowLeft, MessageCircle 
 import { useApp } from '../../contexts/AppContext'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
-import { formatCurrency, formatDate, generateWhatsAppLink } from '../../utils/helpers'
+import { formatCurrency, formatDate, generateWhatsAppLink, BARBERSHOP_WHATSAPP } from '../../utils/helpers'
 
 const BookingConfirmation = () => {
     const { id } = useParams()
@@ -32,7 +32,7 @@ const BookingConfirmation = () => {
     }
 
     const whatsappMessage = `Olá! Acabei de agendar um horário:\n\n📅 Data: ${formatDate(appointment.date)}\n⏰ Horário: ${appointment.time}\n✂️ Serviço: ${service.name}\n👤 Barbeiro: ${barber.name}\n\nAguardo confirmação!`
-    const whatsappLink = generateWhatsAppLink('71992139485', whatsappMessage)
+    const whatsappLink = generateWhatsAppLink(barber.whatsapp || BARBERSHOP_WHATSAPP, whatsappMessage)
 
     return (
         <div className="min-h-screen bg-gradient-dark py-12">

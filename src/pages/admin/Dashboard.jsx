@@ -1,11 +1,12 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
     Calendar,
     Users,
     TrendingUp,
+    CheckCircle,
     Clock,
     DollarSign,
-    UserPlus,
+    LogOut,
     Scissors,
     BarChart3,
     Home,
@@ -13,12 +14,20 @@ import {
     Award
 } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
+import { useAuth } from '../../contexts/AuthContext'
 import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
 import { formatCurrency, formatDate, formatTime } from '../../utils/helpers'
 
 const Dashboard = () => {
-    const { appointments, customers, services, barbers, statistics, getServiceById, getBarberById, getCustomerById } = useApp()
+    const navigate = useNavigate()
+    const { logout } = useAuth()
+    const { appointments, statistics, getServiceById, getCustomerById } = useApp()
+
+    const handleLogout = async () => {
+        await logout()
+        navigate('/admin/login')
+    }
 
     const today = new Date().toISOString().split('T')[0]
     const todayAppointments = appointments.filter(a => a.date === today && a.status !== 'cancelled')
@@ -29,36 +38,32 @@ const Dashboard = () => {
 
     const stats = [
         {
-            label: 'Hoje',
+            label: 'Agendados Hoje',
             value: statistics.today.appointments,
             icon: Calendar,
             color: 'text-accent-purple',
             bgColor: 'bg-accent-purple/20',
-            trend: '+12%',
         },
         {
-            label: 'Receita Realizada',
+            label: 'Concluídos Hoje',
+            value: statistics.today.completed,
+            icon: CheckCircle,
+            color: 'text-blue-500',
+            bgColor: 'bg-blue-500/20',
+        },
+        {
+            label: 'Faturamento Hoje',
             value: formatCurrency(statistics.today.revenue),
             icon: DollarSign,
             color: 'text-green-500',
             bgColor: 'bg-green-500/20',
-            trend: '+8%',
         },
         {
-            label: 'Clientes',
-            value: customers.length,
-            icon: Users,
-            color: 'text-blue-500',
-            bgColor: 'bg-blue-500/20',
-            trend: `+${statistics.month.newCustomers}`,
-        },
-        {
-            label: 'Esta Semana',
+            label: 'Agendados na Semana',
             value: statistics.week.appointments,
             icon: TrendingUp,
             color: 'text-accent-gold',
             bgColor: 'bg-accent-gold/20',
-            trend: '+15%',
         },
     ]
 
@@ -84,11 +89,21 @@ const Dashboard = () => {
     return (
         <div className="min-h-screen bg-gradient-dark">
             {/* Mobile Header */}
-            <div className="bg-dark-800 border-b border-white/10 p-4">
-                <h1 className="text-2xl font-display font-bold text-white">
-                    Dashboard
-                </h1>
-                <p className="text-sm text-white/60">Bem-vindo de volta!</p>
+            <div className="bg-dark-800 border-b border-white/10 p-4 flex items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-display font-bold text-white">
+                        Dashboard
+                    </h1>
+                    <p className="text-sm text-white/60">Bem-vindo de volta!</p>
+                </div>
+                <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 min-h-[44px] px-3 text-sm text-white/70 hover:text-white transition-colors"
+                >
+                    <LogOut size={18} />
+                    Sair
+                </button>
             </div>
 
             <div className="p-4 pb-nav max-w-7xl mx-auto">
@@ -102,7 +117,6 @@ const Dashboard = () => {
                                     <div className={`p-2 rounded-lg ${stat.bgColor}`}>
                                         <stat.icon className={stat.color} size={20} />
                                     </div>
-                                    <span className="text-xs text-green-500 font-medium">{stat.trend}</span>
                                 </div>
                                 <div className="text-2xl font-bold text-white mb-1">{stat.value}</div>
                                 <div className="text-xs text-white/60">{stat.label}</div>
@@ -131,7 +145,6 @@ const Dashboard = () => {
                             <div className="space-y-3">
                                 {todayAppointments.map((apt) => {
                                     const service = getServiceById(apt.serviceId)
-                                    const barber = getBarberById(apt.barberId)
                                     const customer = getCustomerById(apt.customerId)
 
                                     return (
@@ -147,7 +160,7 @@ const Dashboard = () => {
                                                     {customer?.name}
                                                 </p>
                                                 <p className="text-xs text-white/60 truncate">
-                                                    {service?.name} • {barber?.name}
+                                                    {service?.name}
                                                 </p>
                                             </div>
                                             <div className="flex-shrink-0 text-right">
@@ -226,7 +239,6 @@ const Dashboard = () => {
                         <div className="space-y-2">
                             {upcomingAppointments.map((apt) => {
                                 const service = getServiceById(apt.serviceId)
-                                const barber = getBarberById(apt.barberId)
                                 const customer = getCustomerById(apt.customerId)
 
                                 return (
@@ -244,7 +256,7 @@ const Dashboard = () => {
                                         <div className="flex-1 min-w-0">
                                             <p className="text-sm font-medium text-white">{customer?.name}</p>
                                             <p className="text-xs text-white/60">
-                                                {service?.name} • {barber?.name}
+                                                {service?.name}
                                             </p>
                                         </div>
                                         <div className="flex-shrink-0 text-right">

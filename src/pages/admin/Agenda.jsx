@@ -1,29 +1,30 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Calendar, Filter, ChevronLeft, ChevronRight, Home, CalendarDays, Users, Award } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Home, CalendarDays, Users, Award } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../contexts/ToastContext'
 import Card from '../../components/ui/Card'
 import StatusDropdown from '../../components/admin/StatusDropdown'
 import LoyaltyProgressBar from '../../components/ui/LoyaltyProgressBar'
 import FreeCutBadge from '../../components/ui/FreeCutBadge'
 import ServiceCompletionModal from '../../components/admin/ServiceCompletionModal'
-import { formatServicePrice } from '../../utils/helpers'
+import { formatServicePrice, getFirstName } from '../../utils/helpers'
 
 const Agenda = () => {
-    const { appointments, getServiceById, getBarberById, getCustomerById, barbers, updateAppointment, completeService, redeemFreeCut } = useApp()
+    const { appointments, getServiceById, getBarberById, getCustomerById, updateAppointment, completeService, redeemFreeCut } = useApp()
+    const { barberId } = useAuth()
     const { showSuccess, showReward, showInfo } = useToast()
+    const myName = getFirstName(getBarberById(barberId)?.name)
 
     const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0])
-    const [selectedBarber, setSelectedBarber] = useState(null)
     const [completionModal, setCompletionModal] = useState({ isOpen: false, appointmentId: null })
 
     const dayAppointments = appointments
         .filter(a => {
             const matchesDate = a.date === selectedDate
-            const matchesBarber = !selectedBarber || a.barberId === selectedBarber
             const notCancelled = a.status !== 'cancelled'
-            return matchesDate && matchesBarber && notCancelled
+            return matchesDate && notCancelled
         })
         .sort((a, b) => a.time.localeCompare(b.time))
 
@@ -84,7 +85,7 @@ const Agenda = () => {
         <div className="min-h-screen bg-gradient-dark">
             {/* Header */}
             <div className="bg-dark-800 border-b border-white/10 p-4">
-                <h1 className="text-2xl font-display font-bold text-white">Agenda</h1>
+                <h1 className="text-2xl font-display font-bold text-white">{myName ? `Agenda de ${myName}` : 'Agenda'}</h1>
                 <p className="text-sm text-white/60">Gerencie seus agendamentos e finalize serviços</p>
             </div>
 
@@ -119,43 +120,11 @@ const Agenda = () => {
                     </div>
                 </Card>
 
-                {/* Barber Filter */}
-                <Card className="mb-4">
-                    <div className="flex items-center gap-2 mb-3">
-                        <Filter size={16} className="text-white/60" />
-                        <span className="text-sm text-white/70">Filtrar por barbeiro</span>
-                    </div>
-                    <div className="flex gap-2 overflow-x-auto pb-2">
-                        <button
-                            onClick={() => setSelectedBarber(null)}
-                            className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${!selectedBarber
-                                ? 'bg-accent-purple text-white'
-                                : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
-                                }`}
-                        >
-                            Todos
-                        </button>
-                        {barbers.map((barber) => (
-                            <button
-                                key={barber.id}
-                                onClick={() => setSelectedBarber(barber.id)}
-                                className={`px-4 py-2 min-h-[44px] rounded-lg whitespace-nowrap transition-all ${selectedBarber === barber.id
-                                    ? 'bg-accent-purple text-white'
-                                    : 'bg-dark-900/50 text-white/60 hover:bg-dark-900'
-                                    }`}
-                            >
-                                {barber.name}
-                            </button>
-                        ))}
-                    </div>
-                </Card>
-
                 {/* Appointments List */}
                 <div className="space-y-3">
                     {dayAppointments.length > 0 ? (
                         dayAppointments.map((apt) => {
                             const service = getServiceById(apt.serviceId)
-                            const barber = getBarberById(apt.barberId)
                             const customer = getCustomerById(apt.customerId)
                             const hasFreeCut = customer?.freeCutsAvailable > 0
 
@@ -209,10 +178,6 @@ const Agenda = () => {
                                                     <div>
                                                         <span className="text-white/60">Serviço: </span>
                                                         <span className="text-white">{service?.name}</span>
-                                                    </div>
-                                                    <div>
-                                                        <span className="text-white/60">Barbeiro: </span>
-                                                        <span className="text-white">{barber?.name}</span>
                                                     </div>
                                                     <div>
                                                         <span className="text-white/60">Duração: </span>
