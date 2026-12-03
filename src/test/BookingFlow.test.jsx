@@ -67,14 +67,15 @@ const renderFlow = (url = '/agendar') => render(
     </MemoryRouter>
 )
 
-const next = () => fireEvent.click(screen.getByText('Próximo'))
+const next = () => fireEvent.click(screen.getByText('Continuar'))
 
 const chooseDateAndTime = () => {
-    const dates = screen.getAllByRole('button').filter(btn => btn.className.includes('p-3 rounded-lg border'))
-    fireEvent.click(dates[1])
-    expect(screen.getByText('Horários Disponíveis')).toBeInTheDocument()
+    const dias = screen.getByTestId('dias')
+    const enabledDays = within(dias).getAllByRole('button').filter(b => !b.disabled)
+    fireEvent.click(enabledDays[0])
 
-    fireEvent.click(screen.getAllByRole('button').filter(btn => /^\d{2}:\d{2}$/.test(btn.textContent))[0])
+    const time = screen.getAllByRole('button').filter(b => /^\d{2}:\d{2}$/.test(b.textContent) && !b.disabled)[0]
+    fireEvent.click(time)
 }
 
 describe('BookingFlow Integration', () => {
@@ -94,7 +95,7 @@ describe('BookingFlow Integration', () => {
         expect(screen.queryByText('Corte de Cabelo')).not.toBeInTheDocument()
         expect(screen.queryByText('Inativo')).not.toBeInTheDocument()
         expect(screen.queryByText(/sem preferência/i)).not.toBeInTheDocument()
-        expect(screen.getByText('Próximo').closest('button')).toBeDisabled()
+        expect(screen.getByText('Continuar').closest('button')).toBeDisabled()
         fireEvent.click(screen.getByText('Carlos'))
         next()
 
@@ -107,9 +108,9 @@ describe('BookingFlow Integration', () => {
         next()
 
         // 4. Dados
-        fireEvent.change(screen.getByLabelText(/Nome Completo/i), { target: { value: 'Test User' } })
-        fireEvent.change(screen.getByLabelText(/Telefone/i), { target: { value: '(11) 99999-9999' } })
-        fireEvent.click(screen.getByText('Confirmar Agendamento'))
+        fireEvent.change(screen.getByLabelText(/Nome/i), { target: { value: 'Test User' } })
+        fireEvent.change(screen.getByLabelText(/WhatsApp/i), { target: { value: '(11) 99999-9999' } })
+        fireEvent.click(screen.getByText('Confirmar agendamento'))
 
         await waitFor(() => {
             expect(mockNavigate).toHaveBeenCalledWith('/confirmacao/a1', expect.objectContaining({
@@ -138,8 +139,8 @@ describe('BookingFlow Integration', () => {
 
     it('mostra "a partir de" só no serviço com priceFrom', () => {
         renderFlow('/agendar?barbeiro=b1')
-        expect(within(screen.getByText('Luzes').closest('.card')).getByText('a partir de')).toBeInTheDocument()
-        expect(within(screen.getByText('Corte de Cabelo').closest('.card')).queryByText('a partir de')).not.toBeInTheDocument()
+        expect(within(screen.getByText('Luzes').closest('button')).getByText('a partir de')).toBeInTheDocument()
+        expect(within(screen.getByText('Corte de Cabelo').closest('button')).queryByText('a partir de')).not.toBeInTheDocument()
     })
 
     it('?barbeiro= já abre nos serviços dele', () => {
@@ -156,10 +157,10 @@ describe('BookingFlow Integration', () => {
     it('trocar de barbeiro limpa o serviço escolhido', () => {
         renderFlow('/agendar?barbeiro=b1')
         fireEvent.click(screen.getByText('Corte de Cabelo'))
-        fireEvent.click(screen.getByText('Voltar'))
+        fireEvent.click(screen.getByLabelText('Voltar'))
         fireEvent.click(screen.getByText('Felipe'))
         next()
-        expect(screen.getByText('Próximo').closest('button')).toBeDisabled()
+        expect(screen.getByText('Continuar').closest('button')).toBeDisabled()
     })
 
     it('avisa quando o agendamento não é gravado', async () => {
@@ -170,9 +171,9 @@ describe('BookingFlow Integration', () => {
         next()
         chooseDateAndTime()
         next()
-        fireEvent.change(screen.getByLabelText(/Nome Completo/i), { target: { value: 'Test User' } })
-        fireEvent.change(screen.getByLabelText(/Telefone/i), { target: { value: '(11) 99999-9999' } })
-        fireEvent.click(screen.getByText('Confirmar Agendamento'))
+        fireEvent.change(screen.getByLabelText(/Nome/i), { target: { value: 'Test User' } })
+        fireEvent.change(screen.getByLabelText(/WhatsApp/i), { target: { value: '(11) 99999-9999' } })
+        fireEvent.click(screen.getByText('Confirmar agendamento'))
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Erro ao criar agendamento')
         expect(mockNavigate).not.toHaveBeenCalled()
@@ -184,7 +185,7 @@ describe('BookingFlow Integration', () => {
         next()
         chooseDateAndTime()
         next()
-        fireEvent.click(screen.getByText('Confirmar Agendamento'))
+        fireEvent.click(screen.getByText('Confirmar agendamento'))
 
         expect(await screen.findByText('Nome deve ter pelo menos 3 caracteres')).toBeInTheDocument()
         expect(mockAddAppointment).not.toHaveBeenCalled()
