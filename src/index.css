@@ -281,6 +281,33 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
+/* Carrossel de cortes: arrastar é o próprio scroll */
+.carousel-track {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  background: var(--bg-tertiary);
+}
+
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.carousel-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* Área segura do iPhone (barra inferior e notch) */
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);

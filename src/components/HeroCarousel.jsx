@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState } from 'react'
+import { gallery } from '../data/gallery'
+
+const AUTOPLAY_MS = 5000
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+const prefersReducedMotion = () => Boolean(window.matchMedia?.(REDUCED_MOTION)?.matches)
+
+const HeroCarousel = ({ photos = gallery }) => {
+    const trackRef = useRef(null)
+    const [current, setCurrent] = useState(0)
+    const [hovered, setHovered] = useState(false)
+    const [touching, setTouching] = useState(false)
+    const [focused, setFocused] = useState(false)
+    const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion)
+
+    const total = photos.length
+    const paused = hovered || touching || focused
+
+    useEffect(() => {
+        const media = window.matchMedia?.(REDUCED_MOTION)
+        if (!media?.addEventListener) return
+
+        const handleChange = () => setReducedMotion(media.matches)
+        media.addEventListener('change', handleChange)
+        return () => media.removeEventListener('change', handleChange)
+    }, [])
+
+    const goTo = (index) => {
+        const track = trackRef.current
+        if (!track) return
+        track.scrollTo({
+            left: index * track.clientWidth,
+            behavior: reducedMotion ? 'auto' : 'smooth',
+        })
+    }
+
+    const handleScroll = () => {
+        const track = trackRef.current
+        if (!track?.clientWidth) return
+        const index = Math.round(track.scrollLeft / track.clientWidth)
+        setCurrent(Math.min(Math.max(index, 0), total - 1))
+    }
+
+    // Recomeça a contagem a cada troca de foto, inclusive as feitas pelo usuário
+    useEffect(() => {
+        if (paused || reducedMotion || total < 2) return
+
+        const timer = setTimeout(() => goTo((current + 1) % total), AUTOPLAY_MS)
+        return () => clearTimeout(timer)
+    }, [current, paused, reducedMotion, total])
+
+    if (total === 0) return null
+
+    return (
+        <section
+            aria-roledescription="carrossel"
+            aria-label="Cortes feitos na barbearia"
+            className="w-full max-w-md md:max-w-2xl mx-auto"
+            // No toque o "mouse" não sai de cima: só o ponteiro de mouse conta
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+            onPointerLeave={() => setHovered(false)}
+            onTouchStart={() => setTouching(true)}
+            onTouchEnd={() => setTouching(false)}
+            onTouchCancel={() => setTouching(false)}
+            onKeyUp={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+        >
+            <div
+                ref={trackRef}
+                onScroll={handleScroll}
+                tabIndex={0}
+                aria-label="Fotos dos cortes"
+                className="carousel-track h-[300px] md:h-[480px]"
+            >
+                {photos.map((photo, index) => (
+                    <img
+                        key={photo.src}
+                        src={photo.src}
+                        alt={photo.alt}
+                        width="1086"
+                        height="1448"
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        draggable="false"
+                        className="carousel-slide"
+                        style={{ objectPosition: photo.position || 'center' }}
+                    />
+                ))}
+            </div>
+
+            <div className="flex items-center justify-between px-4 md:px-0">
+                <div className="flex -ml-2">
+                    {photos.map((photo, index) => (
+                        <button
+                            key={photo.src}
+                            type="button"
+                            onClick={() => goTo(index)}
+                            aria-label={`Foto ${index + 1} de ${total}`}
+                            aria-current={index === current ? 'true' : undefined}
+                            className="flex items-center justify-center w-11 h-11"
+                        >
+                            <span
+                                className="block w-7 h-1 transition-colors"
+                                style={{ backgroundColor: index === current ? '#dba442' : 'rgba(255, 255, 255, 0.35)' }}
+                            />
+                        </button>
+                    ))}
+                </div>
+                <p className="text-sm text-white/70 tabular-nums">{current + 1} / {total}</p>
+            </div>
+        </section>
+    )
+}
+
+export default HeroCarousel

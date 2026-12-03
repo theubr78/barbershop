@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Calendar, Scissors, Star, Users, ArrowRight, Clock, Award } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
+import HeroCarousel from '../../components/HeroCarousel'
 import Card from '../../components/ui/Card'
 import Button from '../../components/ui/Button'
 import { formatCurrency } from '../../utils/helpers'
@@ -11,12 +12,14 @@ const Landing = () => {
 
     return (
         <div className="min-h-screen bg-gradient-dark">
+            <HeroCarousel />
+
             {/* Hero Section */}
             <section className="relative overflow-hidden">
                 {/* Gradient Overlay */}
                 <div className="absolute inset-0 bg-gradient-primary opacity-10" />
 
-                <div className="container-custom relative z-10 py-20 md:py-32">
+                <div className="container-custom relative z-10 pt-8 pb-20 md:pt-12 md:pb-32">
                     <div className="max-w-4xl mx-auto text-center">
                         <h1 className="text-5xl md:text-7xl font-display font-bold mb-6 animate-slide-up">
                             Estilo e <span className="text-gradient-primary">Elegância</span>
@@ -28,7 +31,7 @@ const Landing = () => {
                         </p>
                         <Link to="/agendar">
                             <Button size="lg" icon={<Calendar size={20} />}>
-                                Agendar Agora
+                                Agendar horário
                             </Button>
                         </Link>
                     </div>
