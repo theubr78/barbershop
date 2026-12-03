@@ -10,7 +10,7 @@ service cloud.firestore {
     // Helper function to check if user is admin of the barbershop
     function isAdmin(barbershopId) {
       return isAuthenticated() && 
-             (request.auth.token.barbershopId == barbershopId || request.auth.token.email == 'samuel.r.28@hotmail.com');
+             (request.auth.token.email == 'samuel.r.28@hotmail.com' || request.auth.token.barbershopId == barbershopId);
     }
     
     // Barbershops collection - only admins can create/modify
@@ -32,14 +32,16 @@ service cloud.firestore {
       
       // Customers subcollection
       match /customers/{customerId} {
-        allow read: if isAdmin(barbershopId);
+        allow read: if isAdmin(barbershopId); // Dados pessoais: nunca público
         allow create: if true; // Allow public to create customer during booking
         allow update, delete: if isAdmin(barbershopId);
       }
       
       // Appointments subcollection
       match /appointments/{appointmentId} {
-        allow read: if isAdmin(barbershopId);
+        // Público para bloquear horários ocupados no site (sem nome nem telefone).
+        // Rever na Etapa 4.
+        allow read: if true;
         allow create: if true; // Allow public to create appointments
         allow update, delete: if isAdmin(barbershopId);
       }

@@ -156,12 +156,12 @@ export const customersService = {
         await deleteDoc(customerRef)
     },
 
-    subscribe(barbershopId, callback) {
+    subscribe(barbershopId, callback, onError) {
         const customersRef = getCollectionRef(barbershopId, 'customers')
         return onSnapshot(customersRef, (snapshot) => {
             const customers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
             callback(customers)
-        })
+        }, onError)
     }
 }
 

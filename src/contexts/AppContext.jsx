@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useRef } from 'react'
+import { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react'
+import { useAuth } from './AuthContext'
 import { useBarbershop } from './BarbershopContext'
 import {
     servicesService,
@@ -7,6 +8,8 @@ import {
     appointmentsService
 } from '../services/firebaseService'
 import { loyaltyConfig } from '../data/mockData' // Keep loyalty config as constant
+import { mergeCustomersByPhone } from '../utils/customers'
+import { withBarberPhoto } from '../utils/barberPhoto'
 
 const AppContext = createContext()
 
@@ -20,6 +23,8 @@ export const useApp = () => {
 
 export const AppProvider = ({ children }) => {
     const { barbershopId } = useBarbershop()
+    const { user } = useAuth()
+    const userId = user?.uid
 
     // State
     const [services, setServices] = useState([])
@@ -45,17 +50,13 @@ export const AppProvider = ({ children }) => {
                 setError(null)
 
                 // Load all data in parallel
-                const [servicesData, barbersData, customersData, appointmentsData] = await Promise.all([
+                const [servicesData, barbersData, appointmentsData] = await Promise.all([
                     servicesService.getAll(barbershopId).catch(err => {
                         console.error('Error loading services:', err)
                         return []
                     }),
                     barbersService.getAll(barbershopId).catch(err => {
                         console.error('Error loading barbers:', err)
-                        return []
-                    }),
-                    customersService.getAll(barbershopId).catch(err => {
-                        console.error('Error loading customers:', err)
                         return []
                     }),
                     appointmentsService.getAll(barbershopId).catch(err => {
@@ -67,20 +68,11 @@ export const AppProvider = ({ children }) => {
                 console.log('Data loaded:', {
                     services: servicesData.length,
                     barbers: barbersData.length,
-                    customers: customersData.length,
                     appointments: appointmentsData.length
                 })
 
                 setServices(servicesData)
-                setBarbers(barbersData.map(b => {
-                    // Clone objects to avoid mutation issues
-                    const newBarber = { ...b }
-                    if (newBarber.name === 'Samuel Rodrigues') {
-                        newBarber.photo = '/barbers/samuel.jpeg'
-                    }
-                    return newBarber
-                }))
-                setCustomers(customersData)
+                setBarbers(barbersData.map(withBarberPhoto))
                 setAppointments(appointmentsData)
 
                 // Calculate statistics
@@ -95,6 +87,26 @@ export const AppProvider = ({ children }) => {
 
         loadData()
     }, [barbershopId])
+
+    // Clientes têm dados pessoais: só carregam com login, nunca no site público
+    useEffect(() => {
+        if (!barbershopId || !userId) {
+            setCustomers([])
+            return
+        }
+
+        // Tempo real: o cliente novo aparece junto com o agendamento dele
+        return customersService.subscribe(
+            barbershopId,
+            setCustomers,
+            err => console.error('Error loading customers:', err)
+        )
+    }, [barbershopId, userId])
+
+    // O agendamento público sempre cria um cadastro novo (não pode consultar os
+    // existentes). Aqui o repetido, ainda sem histórico, vira o cadastro original.
+    const { customers: mergedCustomers, aliases } = useMemo(() => mergeCustomersByPhone(customers), [customers])
+    const resolveCustomerId = (id) => aliases.get(id) || id
 
     // Keep a ref to services for use inside the listener without causing re-subscriptions
     const servicesRef = useRef(services)
@@ -232,15 +244,8 @@ export const AppProvider = ({ children }) => {
 
     const addCustomer = async (customer) => {
         try {
-            // Check if customer already exists by phone
-            const existing = await customersService.findByPhone(barbershopId, customer.phone)
-            if (existing) {
-                return existing
-            }
-
-            const newCustomer = await customersService.add(barbershopId, customer)
-            setCustomers([...customers, newCustomer])
-            return newCustomer
+            // Com login, o listener em tempo real atualiza a lista
+            return await customersService.add(barbershopId, customer)
         } catch (err) {
             console.error('Error adding customer:', err)
             throw err
@@ -273,22 +278,7 @@ export const AppProvider = ({ children }) => {
         try {
             const newAppointment = await appointmentsService.add(barbershopId, appointment)
 
-            // Update customer stats if they exist
-            if (appointment.customerId) {
-                const customer = customers.find(c => c.id === appointment.customerId)
-                if (customer) {
-                    const service = services.find(s => s.id === appointment.serviceId)
-                    if (service) {
-                        await updateCustomer(customer.id, {
-                            lastVisit: appointment.date,
-                            totalSpent: customer.totalSpent + service.price,
-                            loyaltyPoints: customer.loyaltyPoints + Math.floor(service.price * loyaltyConfig.pointsPerReal),
-                            visits: customer.visits + 1,
-                        })
-                    }
-                }
-            }
-
+            // Visitas, gasto e pontos são somados na conclusão (completeService)
             // Real-time listener will update state automatically
             return newAppointment
         } catch (err) {
@@ -325,7 +315,7 @@ export const AppProvider = ({ children }) => {
 
     const getServiceById = (id) => services.find(s => s.id === id)
     const getBarberById = (id) => barbers.find(b => b.id === id)
-    const getCustomerById = (id) => customers.find(c => c.id === id)
+    const getCustomerById = (id) => mergedCustomers.find(c => c.id === resolveCustomerId(id))
     const getAppointmentById = (id) => appointments.find(a => a.id === id)
 
     const getAppointmentsByDate = (date) => {
@@ -337,7 +327,8 @@ export const AppProvider = ({ children }) => {
     }
 
     const getAppointmentsByCustomer = (customerId) => {
-        return appointments.filter(a => a.customerId === customerId)
+        const id = resolveCustomerId(customerId)
+        return appointments.filter(a => resolveCustomerId(a.customerId) === id)
     }
 
     const getActiveBarbers = () => barbers.filter(b => b.active)
@@ -349,7 +340,7 @@ export const AppProvider = ({ children }) => {
         const apt = appointments.find(a => a.id === appointmentId)
         if (!apt) return null
 
-        const customerData = customers.find(c => c.id === apt.customerId)
+        const customerData = getCustomerById(apt.customerId)
         if (!customerData) return null
 
         // Instantiate Customer model
@@ -370,6 +361,7 @@ export const AppProvider = ({ children }) => {
             visits: customerModel.visits,
             totalSpent: customerModel.totalSpent,
             lastVisit: customerModel.lastVisit,
+            loyaltyPoints: (customerData.loyaltyPoints || 0) + Math.floor(price * loyaltyConfig.pointsPerReal),
             loyaltyCuts: customerModel.loyaltyCuts,
             freeCutsAvailable: customerModel.freeCutsAvailable,
             totalCutsCompleted: customerModel.totalCutsCompleted
@@ -383,7 +375,7 @@ export const AppProvider = ({ children }) => {
     }
 
     const redeemFreeCut = async (customerId, appointmentId) => {
-        const customerData = customers.find(c => c.id === customerId)
+        const customerData = getCustomerById(customerId)
         if (!customerData) return false
 
         // Instantiate Customer model
@@ -393,7 +385,7 @@ export const AppProvider = ({ children }) => {
         if (!customerModel.redeemFreeCut()) return false
 
         // Persist changes
-        await updateCustomer(customerId, {
+        await updateCustomer(customerData.id, {
             freeCutsAvailable: customerModel.freeCutsAvailable,
         })
 
@@ -413,7 +405,7 @@ export const AppProvider = ({ children }) => {
         // Data
         services,
         barbers,
-        customers,
+        customers: mergedCustomers,
         appointments,
         statistics,
         loyaltyConfig,
