@@ -57,20 +57,20 @@ vi.mock('../contexts/AuthContext', () => ({
     useAuth: () => ({ barberId: 'b1', logout: mockLogout })
 }))
 
-const cardOf = (label) => screen.getByText(label).closest('.card')
+const tileOf = (label) => screen.getByText(label).closest('div')
 
 describe('Admin Dashboard', () => {
-    it('should render statistics correctly', () => {
+    it('mostra os números do dia', () => {
         render(
             <BrowserRouter>
                 <Dashboard />
             </BrowserRouter>
         )
 
-        expect(cardOf('Agendados Hoje')).toHaveTextContent('2')
-        expect(cardOf('Concluídos Hoje')).toHaveTextContent('1')
-        expect(cardOf('Faturamento Hoje')).toHaveTextContent('100,00')
-        expect(cardOf('Agendados na Semana')).toHaveTextContent('10')
+        // 2 agendamentos hoje, nenhum concluído, previsto 50 + 50 = 100
+        expect(tileOf('Agendados')).toHaveTextContent('2')
+        expect(tileOf('Concluídos')).toHaveTextContent('0')
+        expect(tileOf('Previsto (R$)')).toHaveTextContent('100')
     })
 
     it('não mostra nada por barbeiro', () => {
@@ -99,7 +99,6 @@ describe('Admin Dashboard', () => {
             </BrowserRouter>
         )
 
-        expect(screen.getByText('Agenda de Hoje')).toBeInTheDocument()
         const johns = screen.getAllByText('John Doe')
         expect(johns.length).toBeGreaterThan(0)
 

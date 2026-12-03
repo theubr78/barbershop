@@ -1,321 +1,180 @@
 import { Link, useNavigate } from 'react-router-dom'
-import {
-    Calendar,
-    Users,
-    TrendingUp,
-    CheckCircle,
-    Clock,
-    DollarSign,
-    LogOut,
-    Scissors,
-    BarChart3,
-    Home,
-    CalendarDays,
-    Award
-} from 'lucide-react'
+import { Home, CalendarDays, Users, Award, MessageCircle } from 'lucide-react'
 import { useApp } from '../../contexts/AppContext'
 import { useAuth } from '../../contexts/AuthContext'
-import Card from '../../components/ui/Card'
 import Badge from '../../components/ui/Badge'
-import { formatCurrency, formatDate, formatTime } from '../../utils/helpers'
+import {
+    formatReais,
+    formatDuration,
+    localDate,
+    generateWhatsAppLink,
+    openExternalLink,
+} from '../../utils/helpers'
+
+const cap = (s = '') => s.charAt(0).toUpperCase() + s.slice(1)
+const nowHHMM = () => {
+    const d = new Date()
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 const Dashboard = () => {
     const navigate = useNavigate()
     const { logout } = useAuth()
-    const { appointments, statistics, getServiceById, getCustomerById } = useApp()
+    const { appointments, getServiceById, getCustomerById } = useApp()
 
     const handleLogout = async () => {
         await logout()
         navigate('/admin/login')
     }
 
-    const today = new Date().toISOString().split('T')[0]
-    const todayAppointments = appointments.filter(a => a.date === today && a.status !== 'cancelled')
-    const upcomingAppointments = appointments
-        .filter(a => a.date >= today && a.status !== 'cancelled')
-        .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
-        .slice(0, 5)
+    const today = localDate()
+    const now = nowHHMM()
+    const priceOf = (a) => getServiceById(a.serviceId)?.price || 0
 
-    const stats = [
-        {
-            label: 'Agendados Hoje',
-            value: statistics.today.appointments,
-            icon: Calendar,
-            color: 'text-accent-purple',
-            bgColor: 'bg-accent-purple/20',
-        },
-        {
-            label: 'Concluídos Hoje',
-            value: statistics.today.completed,
-            icon: CheckCircle,
-            color: 'text-blue-500',
-            bgColor: 'bg-blue-500/20',
-        },
-        {
-            label: 'Faturamento Hoje',
-            value: formatCurrency(statistics.today.revenue),
-            icon: DollarSign,
-            color: 'text-green-500',
-            bgColor: 'bg-green-500/20',
-        },
-        {
-            label: 'Agendados na Semana',
-            value: statistics.week.appointments,
-            icon: TrendingUp,
-            color: 'text-accent-gold',
-            bgColor: 'bg-accent-gold/20',
-        },
+    const todayAppts = appointments
+        .filter(a => a.date === today && a.status !== 'cancelled')
+        .sort((a, b) => a.time.localeCompare(b.time))
+
+    const agendados = todayAppts.length
+    const concluidos = todayAppts.filter(a => a.status === 'completed').length
+    const previsto = todayAppts.reduce((sum, a) => sum + priceOf(a), 0)
+
+    const tiles = [
+        { label: 'Agendados', value: agendados },
+        { label: 'Concluídos', value: concluidos },
+        { label: 'Previsto (R$)', value: formatReais(previsto).replace('R$ ', '') },
     ]
 
-    const getStatusColor = (status) => {
-        switch (status) {
-            case 'confirmed': return 'success'
-            case 'pending': return 'primary'
-            case 'completed': return 'primary'
-            default: return 'primary'
-        }
+    // Próximo cliente: o primeiro de hoje ainda por atender, do horário atual em diante
+    const featured = todayAppts.find(a => a.time >= now && a.status !== 'completed')
+    const rest = todayAppts.filter(a => a !== featured)
+
+    // "Atendendo" é derivado do relógio: agora está dentro do horário do serviço
+    const isNow = (a) => {
+        if (a.status === 'completed') return false
+        const dur = a.duration || getServiceById(a.serviceId)?.duration || 30
+        const [h, m] = a.time.split(':').map(Number)
+        const start = h * 60 + m
+        const [nh, nm] = now.split(':').map(Number)
+        const cur = nh * 60 + nm
+        return cur >= start && cur < start + dur
     }
 
-    const getStatusLabel = (status) => {
-        switch (status) {
-            case 'confirmed': return 'Confirmado'
-            case 'pending': return 'Pendente'
-            case 'completed': return 'Concluído'
-            case 'cancelled': return 'Cancelado'
-            default: return status
-        }
+    const statusBadge = (a) => {
+        if (isNow(a)) return <Badge variant="dark">Atendendo</Badge>
+        if (a.status === 'completed') return <Badge variant="success">Concluído</Badge>
+        if (a.status === 'pending') return <Badge variant="gold">Pendente</Badge>
+        return <Badge variant="primary">Confirmado</Badge>
     }
+
+    const openWhatsApp = (a) => {
+        const customer = getCustomerById(a.customerId)
+        if (customer?.phone) openExternalLink(generateWhatsAppLink(customer.phone))
+    }
+
+    const todayLabel = (() => {
+        const d = new Date()
+        const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '')
+        const mo = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')
+        return `${cap(wd)}, ${d.getDate()} ${mo}`
+    })()
 
     return (
-        <div className="min-h-screen bg-gradient-dark">
-            {/* Mobile Header */}
-            <div className="bg-dark-800 border-b border-white/10 p-4 flex items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-display font-bold text-white">
-                        Dashboard
-                    </h1>
-                    <p className="text-sm text-white/60">Bem-vindo de volta!</p>
+        <div className="min-h-screen bg-creme">
+            {/* Cabeçalho vinho */}
+            <header className="bg-vinho text-creme-claro">
+                <div className="max-w-3xl mx-auto px-5 py-4 flex items-center justify-between">
+                    <img src="/brand/doron-wordmark.png" alt="Doron Barber" className="h-6 w-auto" />
+                    <div className="text-right">
+                        <p className="text-sm text-creme-claro tabular-nums">{todayLabel}</p>
+                        <button onClick={handleLogout} className="text-sm text-creme-claro/80 underline underline-offset-4">
+                            Sair
+                        </button>
+                    </div>
                 </div>
-                <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="flex items-center gap-2 min-h-[44px] px-3 text-sm text-white/70 hover:text-white transition-colors"
-                >
-                    <LogOut size={18} />
-                    Sair
-                </button>
-            </div>
+            </header>
 
-            <div className="p-4 pb-nav max-w-7xl mx-auto">
-                {/* Stats Grid */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    {stats.map((stat, index) => (
-                        <Card key={index} className="relative overflow-hidden">
-                            <div className={`absolute top-0 right-0 w-20 h-20 ${stat.bgColor} rounded-full -mr-10 -mt-10 opacity-50`} />
-                            <div className="relative">
-                                <div className="flex items-center justify-between mb-3">
-                                    <div className={`p-2 rounded-lg ${stat.bgColor}`}>
-                                        <stat.icon className={stat.color} size={20} />
-                                    </div>
-                                </div>
-                                <div className="text-2xl font-bold text-white mb-1">{stat.value}</div>
-                                <div className="text-xs text-white/60">{stat.label}</div>
-                            </div>
-                        </Card>
+            <div className="max-w-3xl mx-auto px-5 pb-nav pt-5">
+                {/* Números do dia */}
+                <div className="grid grid-cols-3 border-t border-l border-linha mb-8">
+                    {tiles.map((t) => (
+                        <div key={t.label} className="border-b border-r border-linha p-4">
+                            <p className="text-3xl font-bold text-tinta tabular-nums">{t.value}</p>
+                            <p className="text-xs text-secundario mt-1">{t.label}</p>
+                        </div>
                     ))}
                 </div>
 
-                {/* Quick Stats */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                    {/* Today's Schedule */}
-                    <Card>
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                                <Clock size={20} className="text-accent-purple" />
-                                Agenda de Hoje
-                            </h2>
-                            <Link to="/admin/agenda">
-                                <button className="min-h-[44px] text-sm text-accent-purple hover:text-accent-purple/80">
-                                    Ver Tudo
-                                </button>
+                {/* Próximo cliente */}
+                {featured && (
+                    <section className="mb-8">
+                        <h2 className="font-sans text-xs font-bold tracking-[0.14em] uppercase text-vinho border-b border-tinta pb-2 mb-4">
+                            Próximo cliente
+                        </h2>
+                        <div className="flex items-baseline gap-4 mb-4">
+                            <span className="font-display text-4xl text-tinta tabular-nums">{featured.time}</span>
+                            <div>
+                                <p className="font-bold text-tinta">{getCustomerById(featured.customerId)?.name}</p>
+                                <p className="text-sm text-secundario">
+                                    {getServiceById(featured.serviceId)?.name} · {formatDuration(getServiceById(featured.serviceId)?.duration)}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <button onClick={() => openWhatsApp(featured)} className="btn btn-secondary justify-center gap-2">
+                                <MessageCircle size={18} />
+                                WhatsApp
+                            </button>
+                            <Link to="/admin/agenda" className="btn btn-primary justify-center">
+                                Iniciar atendimento
                             </Link>
                         </div>
+                    </section>
+                )}
 
-                        {todayAppointments.length > 0 ? (
-                            <div className="space-y-3">
-                                {todayAppointments.map((apt) => {
-                                    const service = getServiceById(apt.serviceId)
-                                    const customer = getCustomerById(apt.customerId)
-
-                                    return (
-                                        <div
-                                            key={apt.id}
-                                            className="flex items-center gap-3 p-3 rounded-lg bg-dark-900/50 border border-white/5"
-                                        >
-                                            <div className="flex-shrink-0 w-12 h-12 rounded-lg bg-accent-purple/20 flex items-center justify-center">
-                                                <Scissors className="text-accent-purple" size={20} />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium text-white truncate">
-                                                    {customer?.name}
-                                                </p>
-                                                <p className="text-xs text-white/60 truncate">
-                                                    {service?.name}
-                                                </p>
-                                            </div>
-                                            <div className="flex-shrink-0 text-right">
-                                                <p className="text-sm font-semibold text-white">{apt.time}</p>
-                                                <Badge variant={getStatusColor(apt.status)} className="text-xs mt-1">
-                                                    {getStatusLabel(apt.status)}
-                                                </Badge>
-                                            </div>
-                                        </div>
-                                    )
-                                })}
-                            </div>
-                        ) : (
-                            <div className="text-center py-8 text-white/50">
-                                <Calendar className="mx-auto mb-2 opacity-50" size={32} />
-                                <p className="text-sm">Nenhum agendamento para hoje</p>
-                            </div>
-                        )}
-                    </Card>
-
-                    {/* Revenue Chart (Simplified) */}
-                    <Card>
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold text-white flex items-center gap-2">
-                                <BarChart3 size={20} className="text-accent-gold" />
-                                Receita Mensal
-                            </h2>
-                        </div>
-
-                        <div className="space-y-4">
-                            <div className="flex items-end justify-between h-40 gap-2">
-                                {[45, 65, 55, 75, 70, 85, 95].map((height, index) => (
-                                    <div key={index} className="flex-1 flex flex-col items-center gap-2">
-                                        <div
-                                            className="w-full bg-gradient-primary rounded-t-lg transition-all hover:opacity-80"
-                                            style={{ height: `${height}%` }}
-                                        />
-                                        <span className="text-xs text-white/40">
-                                            {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'][index]}
-                                        </span>
+                {/* Em seguida / resto do dia */}
+                {rest.length > 0 && (
+                    <section>
+                        <h2 className="font-sans text-xs font-bold tracking-[0.14em] uppercase text-vinho border-b border-tinta pb-2 mb-3">
+                            {featured ? 'Em seguida' : 'Hoje'}
+                        </h2>
+                        <div>
+                            {rest.map((a) => (
+                                <div key={a.id} className="flex items-center gap-4 py-3 border-b border-linha">
+                                    <span className="font-bold text-tinta tabular-nums w-14 flex-shrink-0">{a.time}</span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-tinta truncate">{getCustomerById(a.customerId)?.name}</p>
+                                        <p className="text-sm text-secundario truncate">{getServiceById(a.serviceId)?.name}</p>
                                     </div>
-                                ))}
-                            </div>
-
-                            <div className="flex items-center justify-between pt-4 border-t border-white/10">
-                                <div>
-                                    <p className="text-xs text-white/60">Receita Realizada (Mês)</p>
-                                    <p className="text-2xl font-bold text-white">
-                                        {formatCurrency(statistics.month.revenue)}
-                                    </p>
+                                    {statusBadge(a)}
                                 </div>
-                                <div className="text-right">
-                                    <p className="text-xs text-white/60">Esta Semana</p>
-                                    <p className="text-xl font-semibold text-accent-gold">
-                                        {formatCurrency(statistics.week.revenue)}
-                                    </p>
-                                </div>
-                            </div>
+                            ))}
                         </div>
-                    </Card>
-                </div>
+                    </section>
+                )}
 
-                {/* Recent Activity & Quick Actions */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Próximos Agendamentos */}
-                    <Card className="lg:col-span-2">
-                        <div className="flex items-center justify-between mb-4">
-                            <h2 className="text-lg font-semibold text-white">Próximos Agendamentos</h2>
-                            <Link to="/admin/agenda">
-                                <button className="min-h-[44px] text-sm text-accent-purple hover:text-accent-purple/80">
-                                    Ver Agenda
-                                </button>
-                            </Link>
-                        </div>
-
-                        <div className="space-y-2">
-                            {upcomingAppointments.map((apt) => {
-                                const service = getServiceById(apt.serviceId)
-                                const customer = getCustomerById(apt.customerId)
-
-                                return (
-                                    <div
-                                        key={apt.id}
-                                        className="flex items-center gap-3 p-3 rounded-lg hover:bg-white/5 transition-colors"
-                                    >
-                                        {customer?.photo && (
-                                            <img
-                                                src={customer.photo}
-                                                alt={customer.name}
-                                                className="w-10 h-10 rounded-lg object-cover"
-                                            />
-                                        )}
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium text-white">{customer?.name}</p>
-                                            <p className="text-xs text-white/60">
-                                                {service?.name}
-                                            </p>
-                                        </div>
-                                        <div className="flex-shrink-0 text-right">
-                                            <p className="text-xs text-white/60">{formatDate(apt.date, 'dd/MM')}</p>
-                                            <p className="text-sm font-medium text-white">{apt.time}</p>
-                                        </div>
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    </Card>
-
-                    {/* Quick Actions */}
-                    <Card>
-                        <h2 className="text-lg font-semibold text-white mb-4">Ações Rápidas</h2>
-                        <div className="space-y-2">
-                            <Link to="/admin/agenda">
-                                <button className="w-full p-3 rounded-lg bg-dark-900/50 hover:bg-dark-900 border border-white/10 flex items-center gap-3 transition-colors">
-                                    <CalendarDays className="text-accent-purple" size={20} />
-                                    <span className="text-sm text-white">Ver Agenda</span>
-                                </button>
-                            </Link>
-                            <Link to="/admin/clientes">
-                                <button className="w-full p-3 rounded-lg bg-dark-900/50 hover:bg-dark-900 border border-white/10 flex items-center gap-3 transition-colors">
-                                    <Users className="text-blue-500" size={20} />
-                                    <span className="text-sm text-white">Clientes</span>
-                                </button>
-                            </Link>
-                            <Link to="/admin/fidelidade">
-                                <button className="w-full p-3 rounded-lg bg-dark-900/50 hover:bg-dark-900 border border-white/10 flex items-center gap-3 transition-colors">
-                                    <Award className="text-accent-gold" size={20} />
-                                    <span className="text-sm text-white">Fidelidade</span>
-                                </button>
-                            </Link>
-                        </div>
-                    </Card>
-                </div>
+                {todayAppts.length === 0 && (
+                    <p className="text-secundario py-10 text-center">Nenhum agendamento para hoje.</p>
+                )}
             </div>
 
-            {/* Mobile Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-white/10 lg:hidden safe-bottom">
-                <div className="flex items-center justify-around p-2">
+            {/* Navegação inferior */}
+            <nav className="fixed bottom-0 left-0 right-0 bg-creme border-t border-linha safe-bottom">
+                <div className="max-w-3xl mx-auto flex items-center justify-around px-2 py-2">
                     {[
-                        { icon: Home, label: 'Início', to: '/admin' },
+                        { icon: Home, label: 'Hoje', to: '/admin' },
                         { icon: CalendarDays, label: 'Agenda', to: '/admin/agenda' },
                         { icon: Users, label: 'Clientes', to: '/admin/clientes' },
                         { icon: Award, label: 'Fidelidade', to: '/admin/fidelidade' },
-                    ].map((item) => (
-                        <Link
-                            key={item.to}
-                            to={item.to}
-                            className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-white/5 transition-colors flex-1"
-                        >
-                            <item.icon size={20} className={item.to === '/admin' ? 'text-accent-purple' : 'text-white/60'} />
-                            <span className={`text-xs ${item.to === '/admin' ? 'text-accent-purple' : 'text-white/60'}`}>
-                                {item.label}
-                            </span>
-                        </Link>
-                    ))}
+                    ].map((item) => {
+                        const active = item.to === '/admin'
+                        return (
+                            <Link key={item.to} to={item.to} className="flex flex-col items-center gap-1 p-2 flex-1 min-h-[44px]">
+                                <item.icon size={20} className={active ? 'text-vinho' : 'text-secundario'} />
+                                <span className={`text-xs ${active ? 'text-vinho font-semibold' : 'text-secundario'}`}>{item.label}</span>
+                            </Link>
+                        )
+                    })}
                 </div>
             </nav>
         </div>
